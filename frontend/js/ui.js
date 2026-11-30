@@ -29,7 +29,7 @@ function getApiUrl() {
 }
 
 function updateAuthLinks() {
-  const isLoggedIn = Boolean(localStorage.getItem('userId'));
+  const isLoggedIn = Boolean(currentUser);
   document.querySelectorAll('[data-auth-only]').forEach(el => {
     el.hidden = !isLoggedIn;
   });
@@ -38,8 +38,17 @@ function updateAuthLinks() {
   });
 }
 
-updateAuthLinks();
-window.addEventListener('pageshow', updateAuthLinks);
-window.addEventListener('storage', event => {
-  if (event.key === 'userId' || event.key === null) updateAuthLinks();
-});
+// Authentication state is loaded from the server, never from localStorage.
+let currentUser = null;
+localStorage.removeItem('userId');
+localStorage.removeItem('userPhone');
+async function refreshSession() {
+  const response = await fetch(getApiUrl() + '/me', { cache: 'no-store' });
+  if (!response.ok && response.status !== 401) throw new Error('Не удалось проверить вход');
+  currentUser = response.ok ? await response.json() : null;
+  updateAuthLinks();
+  return currentUser;
+}
+const authReady = refreshSession().catch(() => { updateAuthLinks(); return null; });
+window.addEventListener('pageshow', () => { refreshSession().catch(() => {}); });
+window.addEventListener('focus', () => { refreshSession().catch(() => {}); });

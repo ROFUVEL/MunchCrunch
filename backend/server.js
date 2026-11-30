@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('node:path');
-const cors = require('cors');
+const { randomInt } = require('node:crypto');
+const { createSession, requireAuth, logout, sameOrigin } = require('./auth');
 const { sendApiError } = require('./errors');
 const { isValidPhone, isPositiveInteger, parseId, isValidOrderItems } = require('./validation');
 
@@ -9,7 +10,11 @@ const OrderFacade = require('./facades/OrderFacade');
 
 const app = express();
 
-app.use(cors());
+app.use('/api', sameOrigin);
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 app.use(express.json());
 
 
@@ -27,8 +32,8 @@ app.post('/api/login', async (req, res) => {
       user = await DatabaseAdapter.createClient(phone);
     }
     
-    // Генерируем код (для курсовой всегда 1234)
-    const code = '1234';
+    // Демонстрационная доставка кода в консоль сервера.
+    const code = String(randomInt(0, 10000)).padStart(4, '0');
     
     // Сохраняем код в БД
     await DatabaseAdapter.saveAuthCode(phone, code);
@@ -37,7 +42,7 @@ app.post('/api/login', async (req, res) => {
     
     res.json({ 
       success: true,
-      message: 'Код подтверждения отправлен',
+      message: 'Код подтверждения выведен в консоль сервера',
       phone: phone 
     });
     
@@ -72,19 +77,30 @@ app.post('/api/verify', async (req, res) => {
       return res.status(404).json({ error: 'Пользователь не найден' });
     }
     
-    res.json({
-      success: true,
-      userId: user.id
-    });
+    await createSession(req, res, user.id);
+    res.json({ success: true, userId: user.id });
     
   } catch (e) {
     sendApiError(e, res);
   }
 });
 
-app.get('/api/users/:userId', async (req, res) => {
+app.post('/api/logout', async (req, res, next) => {
+  try { await logout(req, res); } catch (error) { next(error); }
+});
+
+// Personal URLs require a session. Legacy URLs only expose the current account.
+app.use(['/api/me', '/api/users/:userId'], requireAuth, (req, res, next) => {
+  if (req.params.userId === undefined) return next();
+  const userId = parseId(req.params.userId);
+  if (!isPositiveInteger(userId)) return res.status(400).json({ error: 'Некорректный ID пользователя' });
+  if (userId !== req.user.id) return res.status(403).json({ error: 'Нет доступа к этому аккаунту' });
+  next();
+});
+
+app.get(['/api/me', '/api/users/:userId'], async (req, res) => {
   try {
-    const userId = parseId(req.params.userId);
+    const userId = req.user.id;
     if (!isPositiveInteger(userId)) {
       return res.status(400).json({ error: 'Некорректный ID пользователя' });
     }
@@ -99,9 +115,9 @@ app.get('/api/users/:userId', async (req, res) => {
 });
 
 
-app.patch('/api/users/:userId', async (req, res) => {
+app.patch(['/api/me', '/api/users/:userId'], async (req, res) => {
   try {
-    const userId = parseId(req.params.userId);
+    const userId = req.user.id;
     if (!isPositiveInteger(userId)) {
       return res.status(400).json({ error: 'Некорректный ID пользователя' });
     }
@@ -168,9 +184,10 @@ app.get('/api/menu', async (req, res) => {
 
 
 // Создание заказа (клиент)
-app.post('/api/orders', async (req, res) => {
+app.post('/api/orders', requireAuth, async (req, res) => {
   try {
-    const { userId, branchId, items } = req.body || {};
+    const { branchId, items } = req.body || {};
+    const userId = req.user.id;
     if (!isPositiveInteger(userId)) {
       return res.status(400).json({ error: 'Некорректный ID пользователя' });
     }
@@ -191,9 +208,9 @@ app.post('/api/orders', async (req, res) => {
 });
 
 // Заказы пользователя (клиент)
-app.get('/api/users/:userId/orders', async (req, res) => {
+app.get(['/api/me/orders', '/api/users/:userId/orders'], async (req, res) => {
   try {
-    const userId = parseId(req.params.userId);
+    const userId = req.user.id;
     if (!isPositiveInteger(userId)) {
       return res.status(400).json({ error: 'Некорректный ID пользователя' });
     }
@@ -208,9 +225,9 @@ app.get('/api/users/:userId/orders', async (req, res) => {
 });
 
 
-app.get('/api/users/:userId/orders/:orderId', async (req, res) => {
+app.get(['/api/me/orders/:orderId', '/api/users/:userId/orders/:orderId'], async (req, res) => {
   try {
-    const userId = parseId(req.params.userId);
+    const userId = req.user.id;
     const orderId = parseId(req.params.orderId);
     res.json(await OrderFacade.getUserOrder(orderId, userId));
   } catch (e) {
@@ -218,9 +235,9 @@ app.get('/api/users/:userId/orders/:orderId', async (req, res) => {
   }
 });
 
-app.get('/api/users/:userId/orders/:orderId/items', async (req, res) => {
+app.get(['/api/me/orders/:orderId/items', '/api/users/:userId/orders/:orderId/items'], async (req, res) => {
   try {
-    const userId = parseId(req.params.userId);
+    const userId = req.user.id;
     const orderId = parseId(req.params.orderId);
     res.json(await OrderFacade.getUserOrderItems(orderId, userId));
   } catch (e) {
@@ -232,9 +249,9 @@ app.get('/api/test', (req, res) => {
   res.json({ message: 'Сервер работает', time: new Date().toISOString() });
 });
 
-app.post('/api/users/:userId/orders/:orderId/cancel', async (req, res) => {
+app.post(['/api/me/orders/:orderId/cancel', '/api/users/:userId/orders/:orderId/cancel'], async (req, res) => {
   try {
-    const userId = parseId(req.params.userId);
+    const userId = req.user.id;
     const orderId = parseId(req.params.orderId);
     res.json(await OrderFacade.cancelOrder(orderId, userId));
   } catch (e) {

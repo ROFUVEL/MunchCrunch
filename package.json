@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node backend/server.js",
     "dev": "nodemon backend/server.js",
-    "test": "jest"
+    "test": "jest",
+    "test:integration": "node backend/tests/session-db.integration.js"
   },
   "keywords": [],
   "author": "",

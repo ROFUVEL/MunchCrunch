@@ -12,7 +12,7 @@ function sendApiError(error, res) {
   if (error.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Некорректный JSON в запросе' });
   }
-  if ([400, 403, 404, 409].includes(error.status)) {
+  if ([400, 401, 403, 404, 409, 429].includes(error.status)) {
     return res.status(error.status).json({ error: error.message });
   }
   // Нарушение внешнего ключа: например, удалён пользователь или ресторан.

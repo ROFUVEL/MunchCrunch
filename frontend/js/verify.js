@@ -22,10 +22,6 @@ async function verifyCode() {
     return;
   }
   
-  if (code !== '1234') {
-    showNotice('Неверный код подтверждения', 'error');
-    return;
-  }
   
   try {
     const res = await fetch(`${API_URL}/verify`, {
@@ -44,8 +40,7 @@ async function verifyCode() {
       return;
     }
     
-    localStorage.setItem('userId', data.userId);
-    localStorage.setItem('userPhone', currentPhone);
+    await refreshSession();
     
     sessionStorage.removeItem('verifyPhone');
     
@@ -68,11 +63,12 @@ async function resendCode() {
       body: JSON.stringify({ phone: currentPhone })
     });
     
-    if (!res.ok) throw new Error('Ошибка');
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Ошибка отправки кода');
     
-    showNotice('Код отправлен повторно (1234)', 'success');
+    showNotice('Новый код выведен в консоль сервера', 'success');
   } catch (e) {
-    showNotice('Ошибка отправки кода', 'error');
+    showNotice(e.message || 'Ошибка отправки кода', 'error');
   }
 }
 

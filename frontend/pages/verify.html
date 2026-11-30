@@ -25,9 +25,9 @@
   <main class="container">
     <div class="card verify-box center">
       <h3>Введите код подтверждения</h3>
-      <p class="muted">Код отправлен на номер <strong id="phone-display"></strong></p>
+      <p class="muted">Вход для номера <strong id="phone-display"></strong></p>
       
-      <input type="text" id="code" class="code-input" placeholder="1234" maxlength="4" 
+      <input type="text" id="code" class="code-input" placeholder="Код" inputmode="numeric" autocomplete="one-time-code" maxlength="4"
              oninput="this.value = this.value.replace(/[^0-9]/g, '')">
       
       <div class="actions actions-spaced">
@@ -36,7 +36,7 @@
       </div>
       
       <div class="hint">
-        <p class="muted">Для тестирования используйте код: <strong>1234</strong></p>
+        <p class="muted">Учебный режим: код показан в терминале сервера. SMS не отправляется.</p>
       </div>
     </div>
   </main>

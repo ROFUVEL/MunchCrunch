@@ -1,5 +1,5 @@
 -- PostgreSQL. Run against a NEW, empty database.
--- This script does not drop existing tables or data. No sessions table is used.
+-- This script does not drop existing tables or data. Sessions store token hashes.
 BEGIN;
 
 CREATE TABLE users (
@@ -64,8 +64,17 @@ CREATE TABLE auth_codes (
     code VARCHAR(4) NOT NULL CHECK (code ~ '^[0-9]{4}$'),
     expires_at TIMESTAMPTZ NOT NULL,
     is_used BOOLEAN NOT NULL DEFAULT FALSE,
+    attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE sessions (
+    token_hash CHAR(64) PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX sessions_expires_idx ON sessions(expires_at);
 
 CREATE INDEX orders_user_created_idx ON orders(user_id, created_at DESC);
 CREATE INDEX order_items_order_idx ON order_items(order_id);

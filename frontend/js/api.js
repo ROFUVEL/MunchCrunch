@@ -1,7 +1,7 @@
 const API_URL = getApiUrl();
 
 function getUserId() {
-  return localStorage.getItem('userId');
+  return currentUser?.id || null;
 }
 
 function getSelectedBranch() {
@@ -67,7 +67,6 @@ async function createOrder(data) {
   const res = await apiFetch('/orders', {
     method: "POST",
     body: JSON.stringify({
-      userId: parseInt(userId),
       branchId: data.branchId || getSelectedBranch(),
       items: data.items
     })
@@ -88,7 +87,7 @@ async function getUserOrders() {
     throw new Error('Не авторизован');
   }
   
-  const res = await apiFetch(`/users/${userId}/orders`);
+  const res = await apiFetch('/me/orders');
   
   if (!res.ok) {
     throw new Error('Ошибка загрузки заказов');
@@ -114,7 +113,7 @@ async function getUserProfile() {
     throw new Error('Не авторизован');
   }
   
-  const res = await apiFetch(`/users/${userId}`);
+  const res = await apiFetch('/me');
   
   if (!res.ok) {
     throw new Error('Ошибка загрузки профиля');
@@ -124,7 +123,13 @@ async function getUserProfile() {
 }
 
 
-function logout() {
+async function logout() {
+  try {
+    const response = await fetch(`${API_URL}/logout`, { method: 'POST' });
+    if (!response.ok) throw new Error();
+  } catch { showNotice('Не удалось выйти. Повторите попытку.', 'error'); return; }
+  currentUser = null;
+  updateAuthLinks();
   localStorage.removeItem('userId');
   localStorage.removeItem('userPhone');
   sessionStorage.removeItem('verifyPhone');

@@ -5,6 +5,10 @@ jest.mock('../adapters/DatabaseAdapter');
 
 let server;
 let baseUrl;
+const cookie = 'munchcrunch_session=' + 'a'.repeat(64);
+const fetch = (url, options = {}) => global.fetch(url, {
+  ...options, headers: { Cookie: cookie, ...options.headers }
+});
 
 test.each([[' person@example.com ', 'person@example.com'], ['', null]])(
   'Почта %j сохраняется в аккаунте', async (email, saved) => {
@@ -32,7 +36,7 @@ test.each([undefined, null, 123, 'invalid', 'a@', 'a b@example.com', 'a@-example
 
 test('Сохранение почты отсутствующего пользователя возвращает 404', async () => {
   DatabaseAdapter.updateUserEmail.mockResolvedValue(undefined);
-  const response = await fetch(baseUrl + '/users/999', {
+  const response = await fetch(baseUrl + '/users/1', {
     method: 'PATCH', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: 'person@example.com' })
   });
@@ -61,6 +65,7 @@ test('Общий каталог доступен без пользователя
 
 beforeEach(() => {
   jest.resetAllMocks();
+  DatabaseAdapter.getSessionUser.mockResolvedValue({ id: 1 });
   DatabaseAdapter.getUserById.mockResolvedValue({ id: 1 });
   DatabaseAdapter.getBranchById.mockResolvedValue({ id: 1 });
 });
@@ -131,10 +136,10 @@ test('Отсутствующий ресторан возвращает 404, су
   expect(await empty.json()).toEqual([]);
 });
 
-test('История отсутствующего пользователя возвращает 404', async () => {
+test('Запрос чужого аккаунта возвращает 403', async () => {
   DatabaseAdapter.getUserById.mockResolvedValue(null);
   const response = await fetch(baseUrl + '/users/999/orders');
-  expect(response.status).toBe(404);
+  expect(response.status).toBe(403);
   expect(DatabaseAdapter.getUserOrders).not.toHaveBeenCalled();
 });
 
@@ -272,7 +277,7 @@ test.each(['0', '-1', '1.5', '1abc', '2147483648', 'true'])(
 );
 
 test.each([
-  { userId: '1' }, { branchId: true }, { branchId: 1.5 },
+  { branchId: true }, { branchId: 1.5 },
   { items: {} }, { items: [null] },
   { items: [{ dishId: '1', quantity: 1 }] },
   { items: [{ dishId: 1, quantity: 1.5 }] },
@@ -313,7 +318,7 @@ test.each(['9999999999', '79999999999'])('Телефон %s принимаетс
   expect(response.status).toBe(200);
 });
 
-test('Verification returns user ID without a token', async () => {
+test('Verification returns an informational user ID and an HttpOnly session cookie', async () => {
   DatabaseAdapter.verifyAuthCode.mockResolvedValue(true);
   DatabaseAdapter.getUserByPhone.mockResolvedValue({ id: 1, phone: '79999999999' });
   const response = await fetch(`${baseUrl}/verify`, {
@@ -322,6 +327,7 @@ test('Verification returns user ID without a token', async () => {
     body: JSON.stringify({ phone: '79999999999', code: '1234' })
   });
   expect(response.status).toBe(200);
+  expect(response.headers.get('set-cookie')).toContain('HttpOnly');
   expect(await response.json()).toEqual({
     success: true, userId: 1
   });
@@ -335,7 +341,7 @@ test('Меню выбранного ресторана доступно клие
   expect(DatabaseAdapter.getMenuByBranch).toHaveBeenCalledWith(2);
 });
 
-test('Orders are available by user ID without a token', async () => {
+test('Orders are available by user ID with a valid session', async () => {
   DatabaseAdapter.getUserOrders.mockResolvedValue([{ id: 10, user_id: 1 }]);
   const response = await fetch(baseUrl + '/users/1/orders');
   expect(response.status).toBe(200);
@@ -343,9 +349,9 @@ test('Orders are available by user ID without a token', async () => {
   expect(DatabaseAdapter.getUserOrders).toHaveBeenCalledWith(1);
 });
 
-test.each([['GET', '/check-session'], ['POST', '/logout']])('Removed endpoint: %s %s', async (method, url) => {
+test.each([['GET', '/check-session'], ['POST', '/logout']])('Session endpoint: %s %s', async (method, url) => {
   const response = await fetch(baseUrl + url, { method });
-  expect(response.status).toBe(404);
+  expect(response.status).toBe(url === '/logout' ? 200 : 404);
 });
 
 test.each([
@@ -361,7 +367,7 @@ test.each([
 });
 
 
-test('Order creation uses the user ID from the request body', async () => {
+test('Order creation ignores a forged user ID and uses the session', async () => {
   DatabaseAdapter.getMenuByBranch.mockResolvedValue([{ id: 1, price: 100 }]);
   DatabaseAdapter.createFullOrder.mockResolvedValue({ id: 10, user_id: 2 });
   const response = await fetch(baseUrl + '/orders', {
@@ -370,15 +376,17 @@ test('Order creation uses the user ID from the request body', async () => {
     body: JSON.stringify({ userId: 2, branchId: 1, items: [{ dishId: 1, quantity: 1 }] })
   });
   expect(response.status).toBe(201);
-  expect(DatabaseAdapter.createFullOrder).toHaveBeenCalledWith(2, 1, expect.any(Array));
+  expect(DatabaseAdapter.createFullOrder).toHaveBeenCalledWith(1, 1, expect.any(Array));
 });
 
-test('Order creation rejects a missing user ID', async () => {
+test('Order creation accepts a missing user ID', async () => {
+  DatabaseAdapter.getMenuByBranch.mockResolvedValue([{ id: 1, price: 100 }]);
+  DatabaseAdapter.createFullOrder.mockResolvedValue({ id: 10, user_id: 1 });
   const response = await fetch(baseUrl + '/orders', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ branchId: 1, items: [{ dishId: 1, quantity: 1 }] })
   });
-  expect(response.status).toBe(400);
-  expect(DatabaseAdapter.createFullOrder).not.toHaveBeenCalled();
+  expect(response.status).toBe(201);
+  expect(DatabaseAdapter.createFullOrder).toHaveBeenCalledWith(1, 1, expect.any(Array));
 });

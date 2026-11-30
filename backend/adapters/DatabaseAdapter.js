@@ -12,7 +12,8 @@ class DatabaseAdapter {
 
   async createClient(phone) {
     const res = await pool.query(
-      `INSERT INTO users (phone, role) VALUES ($1, 'client') RETURNING *`,
+      `INSERT INTO users (phone, role) VALUES ($1, 'client')
+       ON CONFLICT (phone) DO UPDATE SET phone = EXCLUDED.phone RETURNING *`,
       [phone]
     );
     return res.rows[0];
@@ -199,43 +200,61 @@ class DatabaseAdapter {
     return res.rows[0];
   }
 
-  async saveAuthCode(phone, code) {
-    const expiresAt = new Date();
-    expiresAt.setMinutes(expiresAt.getMinutes() + 5);
-    
+  async createSession(tokenHash, userId, expiresAt) {
+    await pool.query('DELETE FROM sessions WHERE expires_at <= NOW()');
     await pool.query(
-      `DELETE FROM auth_codes WHERE phone = $1 AND is_used = false`,
-      [phone]
+      'INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)',
+      [tokenHash, userId, expiresAt]
     );
-    
-    const res = await pool.query(
-      `INSERT INTO auth_codes (phone, code, expires_at)
-       VALUES ($1, $2, $3)
-       RETURNING *`,
-      [phone, code, expiresAt]
+  }
+
+  async getSessionUser(tokenHash) {
+    const result = await pool.query(
+      `SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
+       WHERE s.token_hash = $1 AND s.expires_at > NOW()`, [tokenHash]
     );
-    return res.rows[0];
+    return result.rows[0];
+  }
+
+  async deleteSession(tokenHash) {
+    await pool.query('DELETE FROM sessions WHERE token_hash = $1', [tokenHash]);
+  }
+
+  async saveAuthCode(phone, code) {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT id FROM users WHERE phone = $1 FOR UPDATE', [phone]);
+      const recent = await client.query(
+        `SELECT id FROM auth_codes WHERE phone = $1
+         AND created_at > NOW() - INTERVAL '60 seconds' LIMIT 1`, [phone]
+      );
+      if (recent.rows.length) {
+        const error = new Error('Повторный код можно запросить через 60 секунд');
+        error.status = 429;
+        throw error;
+      }
+      await client.query('DELETE FROM auth_codes WHERE phone = $1', [phone]);
+      await client.query(
+        `INSERT INTO auth_codes (phone, code, expires_at)
+         VALUES ($1, $2, NOW() + INTERVAL '5 minutes')`, [phone, code]
+      );
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally { client.release(); }
   }
 
   async verifyAuthCode(phone, code) {
-    const res = await pool.query(
-      `SELECT * FROM auth_codes
-       WHERE phone = $1 AND code = $2 AND is_used = false AND expires_at > NOW()
-       ORDER BY created_at DESC
-       LIMIT 1`,
-      [phone, code]
+    // Atomic consumption prevents reuse by concurrent requests.
+    const result = await pool.query(
+      `UPDATE auth_codes SET attempts = attempts + 1, is_used = (code = $2)
+       WHERE phone = $1 AND is_used = false AND expires_at > NOW() AND attempts < 5
+       RETURNING is_used`, [phone, code]
     );
-    
-    if (res.rows.length === 0) return false;
-    
-    await pool.query(
-      `UPDATE auth_codes SET is_used = true WHERE id = $1`,
-      [res.rows[0].id]
-    );
-    
-    return true;
+    return result.rows.some(row => row.is_used);
   }
-
 }
 
 module.exports = new DatabaseAdapter();

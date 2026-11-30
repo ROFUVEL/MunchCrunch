@@ -46,7 +46,7 @@ async function login() {
     
     sessionStorage.setItem('verifyPhone', phone);
     
-    showNotice('Код подтверждения отправлен', 'success');
+    showNotice(data.message, 'success');
     
     window.location.href = 'verify.html';
     

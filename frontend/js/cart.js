@@ -41,7 +41,7 @@ async function refreshCart() {
 }
 
 function getUserId() {
-  return localStorage.getItem('userId');
+  return currentUser?.id || null;
 }
 
 function getSelectedBranch() {
@@ -198,6 +198,8 @@ function removeItem(index) {
 async function checkout() {
   if (isSubmittingOrder || isCheckingCart) return;
   let cart = getCart();
+  await authReady;
+  if (isSubmittingOrder || isCheckingCart) return;
   const userId = getUserId();
   const branchId = getSelectedBranch();
 
@@ -235,7 +237,6 @@ async function checkout() {
     if (branchId !== getSelectedBranch() || cart.length === 0) return;
 
     const orderData = {
-      userId: Number(userId),
       branchId: Number(branchId),
       items: cart.map(item => ({
         dishId: item.dishId,
@@ -255,6 +256,7 @@ async function checkout() {
     const data = await res.json().catch(() => ({}));
 
     if (!res.ok) {
+      if (res.status === 401) { currentUser = null; updateAuthLinks(); }
       showNotice(data.error || 'Не удалось оформить заказ', 'error');
       return;
     }
@@ -278,6 +280,7 @@ async function checkout() {
 }
 
 async function initCartPage() {
+  await authReady;
   await loadSelectedBranch();
   await refreshCart();
 }

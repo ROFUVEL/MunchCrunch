@@ -1,7 +1,7 @@
 const API_URL = getApiUrl();
 
 function getUserId() {
-  return localStorage.getItem('userId');
+  return currentUser?.id || null;
 }
 
 let autoRefreshInterval = null;
@@ -13,7 +13,7 @@ async function cancelOrder(orderId) {
   if (cancellingOrders.has(orderId)) return;
   cancellingOrders.add(orderId);
   try {
-    const res = await fetch(`${API_URL}/users/${getUserId()}/orders/${orderId}/cancel`, {
+    const res = await fetch(`${API_URL}/me/orders/${orderId}/cancel`, {
       method: 'POST'
     });
     const data = await res.json();
@@ -55,7 +55,7 @@ function addOrderItemsSection(card, orderId) {
     if (orderItemsCache.has(orderId)) return;
     content.textContent = 'Загрузка...';
     try {
-      const res = await fetch(`${API_URL}/users/${getUserId()}/orders/${orderId}/items`);
+      const res = await fetch(`${API_URL}/me/orders/${orderId}/items`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Не удалось загрузить состав заказа');
       orderItemsCache.set(orderId, data);
@@ -68,6 +68,7 @@ function addOrderItemsSection(card, orderId) {
 }
 
 async function loadUserOrders() {
+  await authReady;
   const userId = getUserId();
   
   if (!userId) {
@@ -77,9 +78,10 @@ async function loadUserOrders() {
   }
   
   try {
-    const res = await fetch(`${API_URL}/users/${userId}/orders`);
+    const res = await fetch(`${API_URL}/me/orders`);
     
     if (!res.ok) {
+      if (res.status === 401) { stopAutoRefresh(); window.location.href = 'login.html'; return; }
       const error = await res.json().catch(() => ({}));
       throw new Error(error.error || 'Ошибка загрузки');
     }
@@ -180,7 +182,8 @@ function stopAutoRefresh() {
 }
 
 async function initOrdersPage() {
-  if (!localStorage.getItem('userId')) {
+  await authReady;
+  if (!getUserId()) {
     window.location.href = 'login.html';
     return;
   }

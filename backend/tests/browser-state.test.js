@@ -15,17 +15,20 @@ test.each(['profile.js', 'api.js'])('%s: выход и повторный вхо
   });
   const page = vm.createContext({
     getApiUrl: () => '/api',
+    currentUser: { id: 1 },
+    updateAuthLinks: jest.fn(),
+    refreshSession: jest.fn().mockResolvedValue({ id: 1 }),
     localStorage: wrapStorage(storage),
     sessionStorage: wrapStorage(session),
     window: { location: {} },
-    document: { getElementById: () => ({ value: '1234', innerText: '' }) },
+    document: { getElementById: () => ({ value: '2468', innerText: '' }) },
     showNotice: jest.fn(),
     fetch: jest.fn().mockResolvedValue({ ok: true, json: async () => ({ userId: 1 }) })
   });
   const readScript = name => fs.readFileSync(path.join(__dirname, '../../frontend/js', name), 'utf8');
   vm.runInContext(readScript(file).replace(/(?:loadProfile|initBranchesPage)\(\);\s*$/, ''), page);
 
-  page.logout();
+  await page.logout();
 
   expect(storage.has('userId')).toBe(false);
   expect(storage.has('userPhone')).toBe(false);
@@ -43,7 +46,8 @@ test.each(['profile.js', 'api.js'])('%s: выход и повторный вхо
   await page.loadVerifyPage();
   await page.verifyCode();
 
-  expect(storage.get('userId')).toBe('1');
+  expect(storage.has('userId')).toBe(false);
+  expect(page.refreshSession).toHaveBeenCalled();
   expect(storage.get('branchId')).toBe('2');
   expect(JSON.parse(storage.get('cart'))).toEqual(guestCart);
   expect(page.window.location.href).toBe('menu.html');

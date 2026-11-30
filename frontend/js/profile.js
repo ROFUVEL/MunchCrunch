@@ -1,7 +1,8 @@
 const API_URL = getApiUrl();
 
 async function loadProfile() {
-  const userId = localStorage.getItem('userId');
+  await authReady;
+  const userId = currentUser?.id;
   
   if (!userId) {
     window.location.href = 'login.html';
@@ -9,7 +10,8 @@ async function loadProfile() {
   }
   
   try {
-    const res = await fetch(`${API_URL}/users/${userId}`);
+    const res = await fetch(`${API_URL}/me`);
+    if (res.status === 401) { window.location.href = 'login.html'; return; }
     if (!res.ok) throw new Error('Ошибка загрузки');
     
     const user = await res.json();
@@ -51,7 +53,7 @@ function renderProfile(user) {
     const button = event.currentTarget.querySelector('button');
     button.disabled = true;
     try {
-      const res = await fetch(`${API_URL}/users/${user.id}`, {
+      const res = await fetch(`${API_URL}/me`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: emailInput.value.trim() })
@@ -80,7 +82,13 @@ function renderProfile(user) {
   }
 }
 
-function logout() {
+async function logout() {
+  try {
+    const response = await fetch(`${API_URL}/logout`, { method: 'POST' });
+    if (!response.ok) throw new Error();
+  } catch { showNotice('Не удалось выйти. Повторите попытку.', 'error'); return; }
+  currentUser = null;
+  updateAuthLinks();
   localStorage.removeItem('userId');
   localStorage.removeItem('userPhone');
   sessionStorage.removeItem('verifyPhone');

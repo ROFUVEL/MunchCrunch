@@ -13,6 +13,9 @@ function createPage() {
   const storage = new Map();
   const page = vm.createContext({
     getApiUrl: () => '/api',
+    authReady: Promise.resolve(),
+    currentUser: { id: 1 },
+    updateAuthLinks: jest.fn(),
     localStorage: {
       getItem: key => storage.get(key) || null,
       setItem: (key, value) => storage.set(key, String(value)),
@@ -40,6 +43,7 @@ function createPage() {
 
 test.each([null, '2'])('Гость с точкой %s может менять корзину и выбирать ресторан, но не оформлять заказ', async branchId => {
   const page = createPage();
+  page.currentUser = null;
   page.localStorage.removeItem('userId');
   page.localStorage.removeItem('branchId');
   if (branchId) page.localStorage.setItem('branchId', branchId);
@@ -76,7 +80,7 @@ test('С выбранной точкой заказ оформляется бе�
 
   expect(page.fetch).toHaveBeenCalledWith('/api/orders', expect.objectContaining({
     method: 'POST',
-    body: JSON.stringify({ userId: 1, branchId: 2, items: [{ dishId: 1, quantity: 2, price: 290 }] })
+    body: JSON.stringify({ branchId: 2, items: [{ dishId: 1, quantity: 2, price: 290 }] })
   }));
   expect(page.window.location.href).toBeUndefined();
   expect(page.localStorage.getItem('branchId')).toBe('2');
