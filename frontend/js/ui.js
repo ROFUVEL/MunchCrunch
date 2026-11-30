@@ -30,6 +30,9 @@ function getApiUrl() {
 
 function updateAuthLinks() {
   const isLoggedIn = Boolean(localStorage.getItem('userId'));
+  document.querySelectorAll('[data-auth-only]').forEach(el => {
+    el.hidden = !isLoggedIn;
+  });
   document.querySelectorAll('[data-guest-only]').forEach(el => {
     el.hidden = isLoggedIn;
   });
