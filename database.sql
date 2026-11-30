@@ -5,6 +5,7 @@ BEGIN;
 CREATE TABLE users (
     id SERIAL PRIMARY KEY,
     phone VARCHAR(20) NOT NULL UNIQUE,
+    email VARCHAR(254),
     role VARCHAR(20) NOT NULL DEFAULT 'client' CHECK (role = 'client'),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

@@ -31,8 +31,11 @@ function renderProfile(user) {
     <div class="card">
       <h3>Информация о пользователе</h3>
       <p><strong>Телефон:</strong> ${user.phone}</p>
-      <label for="profile-email"><strong>Электронная почта:</strong></label>
-      <input id="profile-email" name="email" type="email" autocomplete="email" placeholder="example@mail.ru">
+      <form id="profile-email-form">
+        <label for="profile-email"><strong>Электронная почта:</strong></label>
+        <input id="profile-email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="example@mail.ru">
+        <button type="submit">Сохранить почту</button>
+      </form>
       
       <div class="actions actions-spaced">
         <button id="view-orders-btn" class="secondary">Мои заказы</button>
@@ -43,6 +46,26 @@ function renderProfile(user) {
   
   const emailInput = document.getElementById('profile-email');
   emailInput.value = user.email || '';
+  document.getElementById('profile-email-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector('button');
+    button.disabled = true;
+    try {
+      const res = await fetch(`${API_URL}/users/${user.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: emailInput.value.trim() })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Не удалось сохранить почту');
+      emailInput.value = data.email || '';
+      showNotice('Почта сохранена', 'success');
+    } catch (error) {
+      showNotice(error.message, 'error');
+    } finally {
+      button.disabled = false;
+    }
+  });
 
   const ordersBtn = document.getElementById('view-orders-btn');
   if (ordersBtn) {

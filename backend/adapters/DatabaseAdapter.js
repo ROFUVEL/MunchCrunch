@@ -26,6 +26,14 @@ class DatabaseAdapter {
     return res.rows[0];
   }
 
+  async updateUserEmail(id, email) {
+    const res = await pool.query(
+      'UPDATE users SET email = $2 WHERE id = $1 RETURNING *',
+      [id, email]
+    );
+    return res.rows[0];
+  }
+
   async getCategories() {
     const res = await pool.query(
       `SELECT * FROM categories ORDER BY name`

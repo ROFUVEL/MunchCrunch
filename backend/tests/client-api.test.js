@@ -6,6 +6,39 @@ jest.mock('../adapters/DatabaseAdapter');
 let server;
 let baseUrl;
 
+test.each([[' person@example.com ', 'person@example.com'], ['', null]])(
+  'Почта %j сохраняется в аккаунте', async (email, saved) => {
+    DatabaseAdapter.updateUserEmail.mockResolvedValue({ id: 1, email: saved });
+    const response = await fetch(baseUrl + '/users/1', {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ id: 1, email: saved });
+    expect(DatabaseAdapter.updateUserEmail).toHaveBeenCalledWith(1, saved);
+  }
+);
+
+test.each([undefined, null, 123, 'invalid', 'a@', 'a b@example.com', 'a@-example.com', 'a'.repeat(255) + '@example.com'])(
+  'Некорректная почта %j отклоняется', async email => {
+    const response = await fetch(baseUrl + '/users/1', {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    expect(response.status).toBe(400);
+    expect(DatabaseAdapter.updateUserEmail).not.toHaveBeenCalled();
+  }
+);
+
+test('Сохранение почты отсутствующего пользователя возвращает 404', async () => {
+  DatabaseAdapter.updateUserEmail.mockResolvedValue(undefined);
+  const response = await fetch(baseUrl + '/users/999', {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'person@example.com' })
+  });
+  expect(response.status).toBe(404);
+});
+
 beforeAll(async () => {
   await new Promise(resolve => {
     server = app.listen(0, '127.0.0.1', resolve);

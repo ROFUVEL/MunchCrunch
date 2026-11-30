@@ -111,6 +111,35 @@ paths:
   /users/{userId}:
     parameters:
       - $ref: '#/components/parameters/UserId'
+    patch:
+      tags: [Пользователи]
+      operationId: updateUserEmail
+      summary: Сохранить почту пользователя
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  maxLength: 254
+                  description: Адрес почты. Пустая строка удаляет сохранённый адрес.
+      responses:
+        '200':
+          description: Почта сохранена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
     get:
       tags: [Пользователи]
       operationId: getUserProfile
@@ -532,6 +561,11 @@ components:
       type: object
       required: [id, phone, role, created_at]
       properties:
+        email:
+          type: string
+          format: email
+          nullable: true
+          maxLength: 254
         id:
           $ref: '#/components/schemas/PositiveInteger'
         phone:

@@ -99,6 +99,30 @@ app.get('/api/users/:userId', async (req, res) => {
 });
 
 
+app.patch('/api/users/:userId', async (req, res) => {
+  try {
+    const userId = parseId(req.params.userId);
+    if (!isPositiveInteger(userId)) {
+      return res.status(400).json({ error: 'Некорректный ID пользователя' });
+    }
+    const value = req.body?.email;
+    if (typeof value !== 'string') {
+      return res.status(400).json({ error: 'Введите корректный адрес почты' });
+    }
+    const email = value.trim();
+    // Matches the HTML email input syntax; an empty value clears optional email.
+    const emailPattern = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
+    if (email.length > 254 || (email && !emailPattern.test(email))) {
+      return res.status(400).json({ error: 'Введите корректный адрес почты' });
+    }
+    const user = await DatabaseAdapter.updateUserEmail(userId, email || null);
+    if (!user) return res.status(404).json({ error: 'Пользователь не найден' });
+    res.json(user);
+  } catch (e) {
+    sendApiError(e, res);
+  }
+});
+
 app.get('/api/categories', async (req, res) => {
   try {
     const categories = await DatabaseAdapter.getCategories();
