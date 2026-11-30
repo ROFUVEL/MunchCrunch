@@ -117,6 +117,14 @@ app.get('/api/branches', async (req, res) => {
   }
 });
 
+app.get('/api/catalog', async (req, res) => {
+  try {
+    res.json(await DatabaseAdapter.getCatalog());
+  } catch (e) {
+    sendApiError(e, res);
+  }
+});
+
 // Меню для клиента (только доступные блюда в выбранной точке)
 app.get('/api/menu', async (req, res) => {
   try {

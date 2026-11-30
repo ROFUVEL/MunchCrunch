@@ -165,6 +165,27 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
 
+  /catalog:
+    get:
+      tags: [Меню]
+      operationId: getCatalog
+      summary: Общий каталог без выбора ресторана
+      description: |
+        Все блюда с базовыми ценами, отсортированные по ID.
+        Возвращает id, name, description, price, image_url, category_id, category_name.
+        Цена и доступность для заказа уточняются через /menu после выбора ресторана.
+      responses:
+        '200':
+          description: Общий каталог
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        '500':
+          $ref: '#/components/responses/ServerError'
+
   /menu:
     get:
       tags: [Меню]

@@ -19,13 +19,14 @@ function createPage() {
       removeItem: key => storage.delete(key)
     },
     window: { location: {} },
+    document: { getElementById: () => null },
     fetch: jest.fn(),
     showNotice: jest.fn(),
     console,
     setTimeout: jest.fn()
   });
   vm.runInContext(storageSource, page);
-  vm.runInContext(source, page);
+  vm.runInContext(source.replace(/initCartPage\(\);\s*$/, ''), page);
   // Для этих проверок достаточно логики корзины без отрисовки HTML.
   vm.runInContext('renderCart = () => {};', page);
   storage.set('userId', '1');
@@ -36,6 +37,20 @@ function createPage() {
   ]);
   return page;
 }
+
+test('Гость может менять корзину, но оформление и выбор точки показывают уведомление', async () => {
+  const page = createPage();
+  page.localStorage.removeItem('userId');
+  page.localStorage.removeItem('branchId');
+  page.changeQty(0, 1);
+  expect(page.getCart()[0].quantity).toBe(3);
+  await page.checkout();
+  expect(page.showNotice).toHaveBeenCalledWith('Войдите в аккаунт, чтобы оформить заказ', 'info');
+  page.chooseBranch();
+  expect(page.showNotice).toHaveBeenCalledWith('Войдите в аккаунт, чтобы выбрать ресторан', 'info');
+  expect(page.window.location.href).toBeUndefined();
+  expect(page.fetch).not.toHaveBeenCalled();
+});
 
 test.each(['{', '{}', 'null', '"text"', '[null]', '[{"dishId":1}]',
   '[{"dishId":1,"name":"Бургер","quantity":1.5,"price":290}]',

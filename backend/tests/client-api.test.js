@@ -17,6 +17,15 @@ afterAll(async () => {
   await new Promise(resolve => server.close(resolve));
 });
 
+test('Общий каталог доступен без пользователя и ресторана', async () => {
+  const dishes = [{ id: 1, name: 'Бургер', price: '290.00', category_name: 'Бургеры' }];
+  DatabaseAdapter.getCatalog.mockResolvedValue(dishes);
+  const response = await fetch(baseUrl + '/catalog');
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual(dishes);
+  expect(DatabaseAdapter.getMenuByBranch).not.toHaveBeenCalled();
+});
+
 beforeEach(() => {
   jest.resetAllMocks();
   DatabaseAdapter.getUserById.mockResolvedValue({ id: 1 });

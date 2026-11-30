@@ -9,14 +9,10 @@ let allDishes = [];
 async function loadMenu() {
   const branchId = getSelectedBranch();
   
-  if (!branchId) {
-    showNotice('Сначала выберите ресторан', 'error');
-    window.location.href = 'branches.html';
-    return;
-  }
-  
   try {
-    const res = await fetch(`${API_URL}/menu?branchId=${branchId}`);
+    const res = await fetch(branchId
+      ? `${API_URL}/menu?branchId=${branchId}`
+      : `${API_URL}/catalog`);
     
     if (!res.ok) {
       throw new Error('Ошибка загрузки меню');
@@ -176,11 +172,6 @@ function filterCategory(categoryName) {
 }
 
 async function initMenuPage() {
-  if (!localStorage.getItem('userId')) {
-    window.location.href = 'login.html';
-    return;
-  }
-  
   await loadMenu();
 }
 

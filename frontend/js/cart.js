@@ -48,6 +48,14 @@ function getSelectedBranch() {
   return localStorage.getItem('branchId');
 }
 
+function chooseBranch() {
+  if (!getUserId()) {
+    showNotice('Войдите в аккаунт, чтобы выбрать ресторан', 'info');
+    return;
+  }
+  window.location.href = 'branches.html';
+}
+
 async function loadSelectedBranch() {
   const branchId = getSelectedBranch();
   const branchInfoDiv = document.getElementById('selected-branch-info');
@@ -59,7 +67,7 @@ async function loadSelectedBranch() {
       <div class="branch-message branch-message-warning">
         <strong>Точка не выбрана</strong>
         <p class="branch-message-text">Пожалуйста, выберите ресторан для оформления заказа.</p>
-        <button onclick="window.location.href='branches.html'">Выбрать точку</button>
+        <button onclick="chooseBranch()">Выбрать точку</button>
       </div>
     `;
     return false;
@@ -82,7 +90,7 @@ async function loadSelectedBranch() {
             <p class="branch-detail muted">${branch.working_hours || 'Часы работы не указаны'}</p>
           </div>
           <div class="branch-actions">
-            <button onclick="window.location.href='branches.html'" class="secondary">Изменить точку</button>
+            <button onclick="chooseBranch()" class="secondary">Изменить точку</button>
           </div>
         </div>
       `;
@@ -91,7 +99,7 @@ async function loadSelectedBranch() {
       branchInfoDiv.innerHTML = `
         <div class="branch-message branch-message-error">
           <strong>Выбранная точка не найдена</strong>
-          <button onclick="window.location.href='branches.html'">Выбрать точку заново</button>
+          <button onclick="chooseBranch()">Выбрать точку заново</button>
         </div>
       `;
       return false;
@@ -127,14 +135,14 @@ function renderCart() {
 
   cart.forEach((item, index) => {
     const isAvailable = isChecked && availableDishIds.includes(item.dishId);
-    if (isAvailable) total += item.price * item.quantity;
+    if (isAvailable || !isChecked) total += item.price * item.quantity;
     if (isChecked && !isAvailable) hasUnavailableItems = true;
 
     const el = document.createElement('div');
     el.className = 'card';
     el.innerHTML = `
       <h3></h3>
-      <p>${!isChecked ? 'Цена и доступность не проверены' :
+      <p>${!isChecked ? `${item.price} ₽ (цена до выбора ресторана)` :
         isAvailable ? `${item.price} ₽` : 'Недоступно в этом ресторане'}</p>
       <p>Количество: ${item.quantity}</p>
     `;
@@ -163,10 +171,10 @@ function renderCart() {
 
   totalDiv.innerHTML = `
     ${isChecked ? `<h3>Итого за доступные блюда: ${total.toLocaleString('ru-RU')} ₽</h3>` :
-      '<p>Для расчёта суммы нужно проверить меню выбранного ресторана.</p>'}
+      `<h3>Предварительно: ${total.toLocaleString('ru-RU')} ₽</h3><p>Цена и доступность уточняются после выбора ресторана.</p>`}
     ${hasUnavailableItems ? '<p role="alert">Удалите недоступные блюда или выберите другой ресторан для оформления заказа.</p>' : ''}
-    ${!isChecked ? `<button onclick="refreshCart()" ${isCheckingCart ? 'disabled' : ''}>${isCheckingCart ? 'Проверка...' : 'Повторить проверку'}</button>` : ''}
-    <button onclick="checkout()" ${!isChecked || hasUnavailableItems || isSubmittingOrder ? 'disabled' : ''}>${isSubmittingOrder ? 'Оформление...' : 'Оформить заказ'}</button>
+    ${!isChecked && getSelectedBranch() ? `<button onclick="refreshCart()" ${isCheckingCart ? 'disabled' : ''}>${isCheckingCart ? 'Проверка...' : 'Повторить проверку'}</button>` : ''}
+    <button onclick="checkout()" ${isSubmittingOrder || isCheckingCart || (getUserId() && getSelectedBranch() && (!isChecked || hasUnavailableItems)) ? 'disabled' : ''}>${isSubmittingOrder ? 'Оформление...' : 'Оформить заказ'}</button>
   `;
 }
 
@@ -204,8 +212,7 @@ async function checkout() {
   }
   
   if (!userId) {
-    showNotice('Сначала войдите в систему', 'error');
-    window.location.href = 'login.html';
+    showNotice('Войдите в аккаунт, чтобы оформить заказ', 'info');
     return;
   }
 
@@ -275,11 +282,6 @@ async function checkout() {
 }
 
 async function initCartPage() {
-  if (!localStorage.getItem('userId')) {
-    window.location.href = 'login.html';
-    return;
-  }
-  
   await loadSelectedBranch();
   await refreshCart();
 }

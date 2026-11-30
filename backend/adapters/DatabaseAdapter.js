@@ -32,6 +32,17 @@ class DatabaseAdapter {
     );
     return res.rows;
   }
+
+  async getCatalog() {
+    const res = await pool.query(`
+      SELECT d.id, d.name, d.description, d.price, d.image_url,
+             d.category_id, c.name AS category_name
+      FROM dishes d
+      LEFT JOIN categories c ON c.id = d.category_id
+      ORDER BY d.id
+    `);
+    return res.rows;
+  }
   async getBranches() {
     const res = await pool.query(
       `SELECT * FROM branches ORDER BY id`

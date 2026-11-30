@@ -68,6 +68,10 @@ async function loadBranches() {
 }
 
 function selectBranch(id) {
+  if (!localStorage.getItem('userId')) {
+    showNotice('Войдите в аккаунт, чтобы выбрать ресторан', 'info');
+    return;
+  }
   localStorage.setItem('branchId', id);
   showNotice('Точка выбрана', 'success');
   loadBranches(); 
@@ -90,11 +94,6 @@ function logout() {
 }
 
 async function initBranchesPage() {
-  if (!localStorage.getItem('userId')) {
-    window.location.href = 'login.html';
-    return;
-  }
-  
   await loadBranches();
   
   const cartBtn = document.getElementById('go-to-cart');
@@ -104,6 +103,7 @@ async function initBranchesPage() {
   
   const logoutBtn = document.getElementById('logout-btn');
   if (logoutBtn) {
+    logoutBtn.hidden = !localStorage.getItem('userId');
     logoutBtn.addEventListener('click', logout);
   }
 }
