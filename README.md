@@ -126,9 +126,11 @@ npm start
 
 Если PowerShell блокирует `npm.ps1`, используйте `npm.cmd start`.
 
-Откройте `frontend/index.html` через расширение Live Server в редакторе.
-Frontend обращается к API `http://localhost:3000/api` (настройка в
-`frontend/js/config.js`). Express запускает только API и не раздаёт HTML.
+Откройте http://localhost:3000 в браузере. Express раздаёт страницы, стили
+и JavaScript из папки `frontend` и обрабатывает API на `/api`.
+Live Server больше не требуется. Frontend использует относительный адрес
+`/api` (настройка в `frontend/js/config.js`), поэтому запросы идут на тот же сервер.
+Проверить доступность API можно по адресу http://localhost:3000/api/test.
 
 ### 6. Проверка на тестовых данных
 

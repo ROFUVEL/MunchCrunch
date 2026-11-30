@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('node:path');
 const cors = require('cors');
 const { sendApiError } = require('./errors');
 const { isValidPhone, isPositiveInteger, parseId, isValidOrderItems } = require('./validation');
@@ -213,6 +214,8 @@ app.use('/api', (req, res) => {
   res.status(404).json({ error: 'Маршрут не найден' });
 });
 
+app.use(express.static(path.join(__dirname, '..', 'frontend')));
+
 const PORT = 3000;
 app.use((error, req, res, next) => {
   sendApiError(error, res);
@@ -221,6 +224,7 @@ app.use((error, req, res, next) => {
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log(`Server started on port ${PORT}`);
+    console.log(`Site: http://localhost:${PORT}`);
     console.log(`Test: http://localhost:${PORT}/api/test`);
   });
 }

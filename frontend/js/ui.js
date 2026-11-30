@@ -25,5 +25,5 @@ function showNotice(message, variant = 'info') {
 function getApiUrl() {
   return window.APP_CONFIG && window.APP_CONFIG.API_URL
     ? window.APP_CONFIG.API_URL
-    : 'http://localhost:3000/api';
+    : '/api';
 }
