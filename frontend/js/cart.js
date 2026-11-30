@@ -49,10 +49,6 @@ function getSelectedBranch() {
 }
 
 function chooseBranch() {
-  if (!getUserId()) {
-    showNotice('Войдите в аккаунт, чтобы выбрать ресторан', 'info');
-    return;
-  }
   window.location.href = 'branches.html';
 }
 

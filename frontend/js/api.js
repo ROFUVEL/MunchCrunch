@@ -125,7 +125,8 @@ async function getUserProfile() {
 
 
 function logout() {
-  localStorage.clear();
-  sessionStorage.clear();
+  localStorage.removeItem('userId');
+  localStorage.removeItem('userPhone');
+  sessionStorage.removeItem('verifyPhone');
   window.location.href = 'login.html';
 }

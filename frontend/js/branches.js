@@ -68,10 +68,6 @@ async function loadBranches() {
 }
 
 function selectBranch(id) {
-  if (!localStorage.getItem('userId')) {
-    showNotice('Войдите в аккаунт, чтобы выбрать ресторан', 'info');
-    return;
-  }
   localStorage.setItem('branchId', id);
   showNotice('Точка выбрана', 'success');
   loadBranches(); 
@@ -87,8 +83,9 @@ function goToCart() {
 }
 
 function logout() {
-  localStorage.clear();
-  sessionStorage.clear();
+  localStorage.removeItem('userId');
+  localStorage.removeItem('userPhone');
+  sessionStorage.removeItem('verifyPhone');
   showNotice('Вы вышли из системы', 'success');
   window.location.href = 'login.html';
 }

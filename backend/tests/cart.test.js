@@ -38,17 +38,18 @@ function createPage() {
   return page;
 }
 
-test('Гость может менять корзину, но оформление и выбор точки показывают уведомление', async () => {
+test.each([null, '2'])('Гость с точкой %s может менять корзину и выбирать ресторан, но не оформлять заказ', async branchId => {
   const page = createPage();
   page.localStorage.removeItem('userId');
   page.localStorage.removeItem('branchId');
+  if (branchId) page.localStorage.setItem('branchId', branchId);
   page.changeQty(0, 1);
   expect(page.getCart()[0].quantity).toBe(3);
   await page.checkout();
   expect(page.showNotice).toHaveBeenCalledWith('Войдите в аккаунт, чтобы оформить заказ', 'info');
-  page.chooseBranch();
-  expect(page.showNotice).toHaveBeenCalledWith('Войдите в аккаунт, чтобы выбрать ресторан', 'info');
   expect(page.window.location.href).toBeUndefined();
+  page.chooseBranch();
+  expect(page.window.location.href).toBe('branches.html');
   expect(page.fetch).not.toHaveBeenCalled();
 });
 

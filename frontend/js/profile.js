@@ -58,8 +58,9 @@ function renderProfile(user) {
 }
 
 function logout() {
-  localStorage.clear();
-  sessionStorage.clear();
+  localStorage.removeItem('userId');
+  localStorage.removeItem('userPhone');
+  sessionStorage.removeItem('verifyPhone');
   showNotice('Вы вышли из системы', 'success');
   window.location.href = 'login.html';
 }
