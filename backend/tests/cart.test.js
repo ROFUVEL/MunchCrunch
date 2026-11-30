@@ -52,6 +52,38 @@ test('Гость может менять корзину, но оформлени
   expect(page.fetch).not.toHaveBeenCalled();
 });
 
+test('Без выбранной точки оформление переводит к выбору ресторана и сохраняет корзину', async () => {
+  const page = createPage();
+  page.localStorage.removeItem('branchId');
+  const cart = page.getCart();
+
+  await page.checkout();
+
+  expect(page.window.location.href).toBe('branches.html');
+  expect(page.fetch).not.toHaveBeenCalled();
+  expect(page.getCart()).toEqual(cart);
+});
+
+test('С выбранной точкой заказ оформляется без перехода к выбору ресторана', async () => {
+  const page = createPage();
+  page.saveCart([{ dishId: 1, name: 'Бургер', price: 290, quantity: 2 }]);
+  page.fetch.mockImplementation(async url => url.startsWith('/api/menu')
+    ? { ok: true, json: async () => [{ id: 1, name: 'Бургер', price: 290 }] }
+    : { ok: true, json: async () => ({ id: 10 }) });
+
+  await page.checkout();
+
+  expect(page.fetch).toHaveBeenCalledWith('/api/orders', expect.objectContaining({
+    method: 'POST',
+    body: JSON.stringify({ userId: 1, branchId: 2, items: [{ dishId: 1, quantity: 2, price: 290 }] })
+  }));
+  expect(page.window.location.href).toBeUndefined();
+  expect(page.localStorage.getItem('branchId')).toBe('2');
+  expect(page.getCart()).toEqual([]);
+  page.setTimeout.mock.calls[0][0]();
+  expect(page.window.location.href).toBe('orders.html');
+});
+
 test.each(['{', '{}', 'null', '"text"', '[null]', '[{"dishId":1}]',
   '[{"dishId":1,"name":"Бургер","quantity":1.5,"price":290}]',
   '[{"dishId":1,"name":"Бургер","quantity":1,"price":"invalid"}]'
