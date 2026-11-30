@@ -31,6 +31,8 @@ function renderProfile(user) {
     <div class="card">
       <h3>Информация о пользователе</h3>
       <p><strong>Телефон:</strong> ${user.phone}</p>
+      <label for="profile-email"><strong>Электронная почта:</strong></label>
+      <input id="profile-email" name="email" type="email" autocomplete="email" placeholder="example@mail.ru">
       
       <div class="actions actions-spaced">
         <button id="view-orders-btn" class="secondary">Мои заказы</button>
@@ -39,6 +41,9 @@ function renderProfile(user) {
     </div>
   `;
   
+  const emailInput = document.getElementById('profile-email');
+  emailInput.value = user.email || '';
+
   const ordersBtn = document.getElementById('view-orders-btn');
   if (ordersBtn) {
     ordersBtn.addEventListener('click', () => {
