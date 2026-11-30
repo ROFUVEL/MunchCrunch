@@ -459,6 +459,13 @@ input {
     }
 }
 
+#menu > .card {
+    box-sizing: border-box;
+    width: calc(100% / 1.5);
+    padding: calc(20px / 1.5);
+    margin: 0 auto calc(20px / 1.5);
+}
+
 .dish-image {
     display: block;
     width: 100%;
