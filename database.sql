@@ -98,6 +98,26 @@ INSERT INTO dishes (name, description, price, category_id) VALUES
     ('Морс брусничный', 'Ягодный морс из брусники, 400 мл.', 130, 4),
     ('Лимонад тархун', 'Освежающий лимонад с ароматом эстрагона, 400 мл.', 150, 4);
 
+-- Keep any image paths that have already been configured.
+UPDATE dishes AS d
+SET image_url = images.image_url
+FROM (VALUES
+    ('Шашлык из свиной шеи', '/images/products/pork-shashlik.jpg'),
+    ('Шашлык из куриного бедра', '/images/products/chicken-shashlik.jpg'),
+    ('Шашлык из баранины', '/images/products/lamb-shashlik.jpg'),
+    ('Люля-кебаб из говядины', '/images/products/beef-kebab.jpg'),
+    ('Картофель на мангале', '/images/products/grilled-potatoes.jpg'),
+    ('Овощи на мангале', '/images/products/grilled-vegetables.jpg'),
+    ('Овощной салат', '/images/products/vegetable-salad.jpg'),
+    ('Соус шашлычный', '/images/products/shashlik-sauce.jpg'),
+    ('Соус чесночный', '/images/products/garlic-sauce.jpg'),
+    ('Лаваш', '/images/products/lavash.jpg'),
+    ('Морс брусничный', '/images/products/lingonberry-mors.jpg'),
+    ('Лимонад тархун', '/images/products/tarragon-lemonade.jpg')
+) AS images(name, image_url)
+WHERE d.name = images.name
+  AND (d.image_url IS NULL OR BTRIM(d.image_url) = '');
+
 -- Seed branches use base prices; price_override can set a branch-specific price.
 INSERT INTO branch_dishes (branch_id, dish_id, is_available)
 SELECT b.id, d.id,

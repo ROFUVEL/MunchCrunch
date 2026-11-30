@@ -212,3 +212,37 @@ Live Server больше не требуется. Frontend использует 
 после точки, например `"310.50"`. Названия полей ответов сохраняются в текущем виде
 (`user_id`, `branch_id`, `total_price`); в запросе создания используются `userId`,
 `branchId`, `dishId`, `quantity`. Сервер рассчитывает цену самостоятельно.
+
+## Фотографии блюд
+
+Положите фотографии в frontend/images/products/. В БД хранятся пути в dishes.image_url.
+Для существующей БД откройте backend/migrations/002-dish-images.sql через Query Tool
+в pgAdmin и выполните F5. Скрипт заполняет пустые пути, сохраняя существующие ссылки.
+Для новой пустой БД пути уже включены в database.sql.
+
+Используйте JPEG (.jpg), примерно 800 × 600 пикселей, желательно до 200–300 КБ.
+Меню обрезает фото до пропорций 4:3. Для конвертации используйте Paint →
+«Сохранить как» → JPEG. Переименование расширения не меняет формат файла.
+
+| Блюдо | Имя файла |
+| --- | --- |
+| Шашлык из свиной шеи | pork-shashlik.jpg |
+| Шашлык из куриного бедра | chicken-shashlik.jpg |
+| Шашлык из баранины | lamb-shashlik.jpg |
+| Люля-кебаб из говядины | beef-kebab.jpg |
+| Картофель на мангале | grilled-potatoes.jpg |
+| Овощи на мангале | grilled-vegetables.jpg |
+| Овощной салат | vegetable-salad.jpg |
+| Соус шашлычный | shashlik-sauce.jpg |
+| Соус чесночный | garlic-sauce.jpg |
+| Лаваш | lavash.jpg |
+| Морс брусничный | lingonberry-mors.jpg |
+| Лимонад тархун | tarragon-lemonade.jpg |
+
+Запустите npm start и откройте http://localhost:3000/pages/menu.html.
+Проверка файла: http://localhost:3000/images/products/pork-shashlik.jpg.
+После добавления фото обновите страницу. Без файла карточка остаётся без фото.
+
+Для другого имени или формата измените image_url соответствующего блюда в БД.
+Пример пути: /images/products/pork-shashlik.webp. Используйте прямые слеши,
+без префикса frontend/ и без пути Windows.

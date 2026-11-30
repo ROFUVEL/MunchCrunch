@@ -69,6 +69,16 @@ function renderDishes(dishes) {
       <p><strong>${dish.price} ₽</strong></p>
     `;
 
+    if (dish.image_url) {
+      const image = document.createElement('img');
+      image.className = 'dish-image';
+      image.alt = dish.name;
+      image.loading = 'lazy';
+      image.addEventListener('error', () => image.remove(), { once: true });
+      image.src = dish.image_url;
+      el.prepend(image);
+    }
+
     const cartItem = cart.find(item => item.dishId === dish.id);
     const actionDiv = document.createElement('div');
     actionDiv.className = 'actions menu-actions';
