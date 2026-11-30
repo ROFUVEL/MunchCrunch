@@ -99,17 +99,18 @@ psql -h localhost -U postgres -d munchcrunch_demo -v ON_ERROR_STOP=1 -f database
 
 ### 4. Настройка подключения
 
-В PowerShell задайте переменные окружения перед запуском сервера:
+Требуется Node.js 22 или новее. Скопируйте пример настроек в `.env` в корне проекта:
 
 ```powershell
-$env:PGHOST = 'localhost'
-$env:PGPORT = '5432'
-$env:PGDATABASE = 'munchcrunch_demo'
-$env:PGUSER = 'postgres'
-$env:PGPASSWORD = 'ваш_пароль_PostgreSQL'
+Copy-Item .env.example .env
 ```
 
-Их читает `backend/db.js`. Файл `.env` автоматически не загружается.
+В `.env` укажите своё имя базы в `PGDATABASE`, пользователя в `PGUSER`
+и пароль PostgreSQL в `PGPASSWORD`. `backend/db.js` автоматически загружает
+этот файл при запуске, в том числе через `npm start` и `npm run dev`.
+Переменные, уже заданные в окружении терминала, имеют приоритет над `.env`.
+После изменения `.env` перезапустите сервер. Файл `.env` исключён из Git;
+в репозитории хранится только `.env.example` без настоящего пароля.
 
 ### 5. Запуск приложения
 
