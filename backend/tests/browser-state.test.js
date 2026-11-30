@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-test.each(['profile.js', 'branches.js', 'api.js'])('%s: выход и повторный вход сохраняют общую корзину и точку', async file => {
+test.each(['profile.js', 'api.js'])('%s: выход и повторный вход сохраняют общую корзину и точку', async file => {
   const cart = JSON.stringify([{ dishId: 1, name: 'Бургер', price: 290, quantity: 2 }]);
   const storage = new Map([
     ['userId', '1'], ['userPhone', '79999999999'], ['branchId', '2'], ['cart', cart]

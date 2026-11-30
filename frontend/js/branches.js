@@ -82,14 +82,6 @@ function goToCart() {
   window.location.href = 'cart.html';
 }
 
-function logout() {
-  localStorage.removeItem('userId');
-  localStorage.removeItem('userPhone');
-  sessionStorage.removeItem('verifyPhone');
-  showNotice('Вы вышли из системы', 'success');
-  window.location.href = 'login.html';
-}
-
 async function initBranchesPage() {
   await loadBranches();
   
@@ -98,11 +90,6 @@ async function initBranchesPage() {
     cartBtn.addEventListener('click', goToCart);
   }
   
-  const logoutBtn = document.getElementById('logout-btn');
-  if (logoutBtn) {
-    logoutBtn.hidden = !localStorage.getItem('userId');
-    logoutBtn.addEventListener('click', logout);
-  }
 }
 
 initBranchesPage();
