@@ -1,0 +1,28 @@
+@startuml
+'skinparam nodesep 60
+'skinparam ranksep 60
+
+actor "Сотрудник" as staff
+boundary "Окно заказов" as orders_screen
+
+
+control "Получить данные с базы данных" as fetch_orders
+
+control "Изменить статус заказа" as change_status
+
+entity "student_database" as orders_db
+
+control "Ошибка БД" as error_access #red
+
+staff -down-> orders_screen
+
+orders_screen --> fetch_orders
+orders_screen --> change_status
+
+fetch_orders -down-> orders_db
+fetch_orders -left-> error_access
+
+change_status -right-> orders_db
+change_status -right-> error_access
+
+@enduml

@@ -1,0 +1,38 @@
+@startuml
+skinparam ParticipantPadding 20
+
+actor "Сотрудник" as staff
+boundary "Окно заказов" as screen
+entity "student_database" as db
+
+staff -> screen : openOrdersScreen()
+activate screen
+
+' Загрузка списка заказов
+screen -> db : fetchOrdersData()
+activate db
+
+opt Ошибка БД
+    db --> screen : error_db
+	note right #red: **Ошибка БД**
+end
+
+db --> screen : orders_list
+deactivate db
+
+' Изменение статуса
+screen -> screen : selectNewStatus(order_id, status)
+screen -> db : updateStatus(order_id, status)
+activate db
+
+opt Ошибка БД
+    db --> screen : error_db
+	note right #red: **Ошибка БД**
+end
+
+db --> screen : status_updated
+deactivate db
+
+deactivate screen
+
+@enduml

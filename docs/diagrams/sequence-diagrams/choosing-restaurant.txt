@@ -1,0 +1,39 @@
+@startuml
+
+' Настройка прерывистых линий жизни
+skinparam LifelineStrategy nosolid
+
+actor "Пользователь" as User
+boundary "Окно списка адресов" as UI
+entity "База Данных" as DB
+
+' 1. Инициализация и загрузка данных
+create UI
+User -> UI : openAddressScreen()
+
+UI -> DB : fetchAddresses()
+
+alt#red Ошибка БД (загрузка)
+    DB -[#red]-> UI : error_db
+    create boundary "Error Msg" as err1 #red
+    UI -[#red]> err1 :
+else ok
+    DB --> UI : addresses_data
+
+    ' 2. Взаимодействие со списком
+    User -> UI : selectAddress(restaurant_id)
+    
+    ' 3. Сохранение выбранной точки
+    UI -> DB : saveSelectedAddress(restaurant_id)
+
+    alt#red Ошибка БД (сохранение)
+        DB -[#red]-> UI : error_db
+        create boundary "Error Msg" as err2 #red
+        UI -[#red]> err2 : 
+    else ok
+        DB --> UI : address_saved
+    end
+end
+
+
+@enduml

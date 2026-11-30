@@ -1,0 +1,40 @@
+@startuml
+skinparam ParticipantPadding 20
+
+actor "Пользователь" as user
+boundary "Окно добавления блюда" as screen
+entity "База данных" as db
+
+user -> screen : openNewDishScreen()
+activate screen
+
+opt Ошибка БД
+	screen --> db : loadCategory()
+	note right #red: **Ошибка БД**
+end
+db --> screen : categories
+	
+
+
+opt Уведомление: не все поля заполнены
+screen -> screen : validateFields()
+	note right #red: **Ошибка валидации**
+end
+
+
+screen -> db : createItem(itemData)
+activate db
+
+
+
+opt Ошибка БД 
+    db --> screen : error_db 
+	note right #red: **Ошибка БД**
+end
+
+db --> screen : item_created
+deactivate db
+
+deactivate screen
+
+@enduml

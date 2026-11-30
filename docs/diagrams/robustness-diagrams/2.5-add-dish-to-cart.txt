@@ -1,0 +1,22 @@
+@startuml
+
+actor "Пользователь" as user
+boundary "Меню блюд" as menu_screen
+
+
+control "Добавить блюдо" as add_to_cart
+
+entity "DBFacade" as cart_db
+
+control "Ошибка БД" as error_stock #red
+user -down-> menu_screen
+menu_screen -down-> add_to_cart
+
+
+add_to_cart -right-> cart_db
+
+
+
+add_to_cart -left-> error_stock
+
+@enduml

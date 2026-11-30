@@ -1,0 +1,21 @@
+@startuml
+
+actor user
+
+boundary "окно меню" as main_menu_screen
+
+control "добавить блюдо в корзину" as add_dish
+control "загрузить блюда" as load_dishes
+
+entity student_database 
+
+main_menu_screen --> add_dish
+main_menu_screen --> load_dishes
+
+load_dishes --> student_database
+
+add_dish --> student_database
+
+user -- main_menu_screen 
+
+@enduml

@@ -1,0 +1,31 @@
+@startuml
+skinparam ParticipantPadding 20
+
+actor "Пользователь" as user
+boundary "Экран подтверждения" as screen
+entity "База данных" as db
+
+user -> screen : openConfirmationScreen()
+activate screen
+
+
+opt Ошибка правильности кода
+	screen -> screen : verifyCode(sms_code)
+    screen --> screen : showInvalidCodeError()
+	note right #red: **Ошибка валидации**
+end
+
+screen -> db : createProfile()
+activate db
+
+opt Ошибка БД
+    db --> screen : error_db
+	note right #red: **Ошибка БД**
+end
+
+db --> screen : profile_id
+deactivate db
+
+deactivate screen
+
+@enduml

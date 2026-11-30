@@ -1,0 +1,22 @@
+@startuml
+actor "Клиент" as user
+
+boundary "Экран выбора ресторана" as restaurant_screen
+
+control "Выбрать ресторан" as select_restaurant
+control "Загрузить список адресов" as load_addresses
+control "Сохранить активный ресторан" as save_active_restaurant
+
+entity "База данных ресторанов" as restaurant_db
+entity "База данных пользователей" as user_db
+
+user -- restaurant_screen
+
+restaurant_screen --> load_addresses : <<include>>
+restaurant_screen --> select_restaurant : <<include>>
+
+load_addresses --> restaurant_db : получить адреса
+select_restaurant --> save_active_restaurant : <<extend>>
+save_active_restaurant --> user_db : обновить активный ресторан
+
+@enduml

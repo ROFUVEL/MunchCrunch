@@ -1,0 +1,55 @@
+@startuml
+left to right direction
+
+' --- Акторы ---
+actor "Пользователь" as User
+actor "Клиент" as Client
+actor "Сотрудник" as Employee
+
+
+' --- Пользователь ---
+(Перейти в меню без входа) as UC_MenuNoLogin
+(Авторизироваться) as UC_Login
+
+
+' --- Клиент ---
+(Просмотреть меню) as UC_ViewMenu
+(Просмотреть список ресторанов) as UC_ViewAddreses
+(Добавить блюда в корзину) as UC_AddInBusket
+(Создать заказ) as UC_CreateOrder
+(Оплатить заказ) as UC_PayForOrder
+(Просмотреть профиль) as UC_ViewProfile
+
+
+' --- Сотрудник ---
+(Посмотреть заказы ресторана) as UC_ViewOrders
+(Изменить статус заказа) as UC_ChangeStatus
+(Удалить блюдо) as UC_DeleteDish
+(Добавить блюдо) as UC_AddDish
+
+' Прецеденты Пользователя
+User --> UC_Login
+User --> UC_MenuNoLogin
+User --> UC_ViewMenu 
+User --> UC_ViewAddreses 
+User --> UC_AddInBusket 
+
+
+' Прецеденты Клиента
+Client --> UC_ViewMenu
+Client --> UC_ViewAddreses
+Client --> UC_AddInBusket
+Client --> UC_CreateOrder
+Client --> UC_PayForOrder
+Client --> UC_ViewProfile
+
+
+' Прецеденты Сотрудника
+Employee --> UC_ViewMenu         
+Employee --> UC_CreateOrder
+Employee --> UC_ViewOrders
+Employee --> UC_ChangeStatus
+Employee --> UC_DeleteDish
+Employee --> UC_AddDish 
+
+@enduml

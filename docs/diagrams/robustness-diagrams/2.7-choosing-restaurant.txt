@@ -1,0 +1,30 @@
+@startuml
+'skinparam nodesep 15
+'skinparam ranksep 20
+
+' Элементы
+actor "Пользователь" as user
+boundary "Окно списка адресов" as address_screen
+
+control "Выбрать точку выдачи" as select_point
+control "Сохранить выбранную точку" as save_active
+control "Получить данные с базы данных" as fetch_orders
+
+entity "student_database" as restaurants_db
+
+control "Ошибка БД" as error_closed #red
+
+' Связи
+user -down-> address_screen
+
+address_screen --> select_point
+
+address_screen --> fetch_orders
+fetch_orders --> restaurants_db
+fetch_orders --> error_closed
+
+select_point -down-> save_active
+save_active --> restaurants_db
+save_active --> error_closed
+
+@enduml

@@ -1,0 +1,31 @@
+@startuml
+skinparam nodesep 40
+skinparam ranksep 40
+
+' Элементы
+actor "Пользователь" as user
+boundary "Окно добавления блюда" as sms_screen
+
+control "Заполнить поля" as verify_code
+control "Добавить блюдо" as create_client
+'control "Выбрать категорию" as verify_code1
+
+entity "База данных" as data_base
+
+control "Ошибка БД" as error_db #red
+control "Уведомление: не все поля заполнены" as error_field #red
+
+
+user -down-> sms_screen
+
+verify_code --> data_base
+verify_code --> error_db
+
+sms_screen -right-> verify_code
+sms_screen --> create_client
+create_client --> data_base
+verify_code --> error_field
+create_client --> error_db
+
+
+@enduml

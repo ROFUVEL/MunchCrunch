@@ -1,0 +1,25 @@
+@startuml
+skinparam ParticipantPadding 20
+
+' Выделение жирным названий участников через <b>
+actor "Пользователь" as user
+boundary "Меню блюд" as menu
+entity "База данных" as db
+
+
+user -> menu : openMenuScreen()
+activate menu
+
+
+activate db
+menu -> db : add_item_to_cart(item_id)
+	opt **Ошибка БД**
+		db --> menu : error_db
+		note right #red: **Ошибка БД**
+	end
+db --> menu : item_id
+deactivate db
+
+menu -> menu : update_cart_totals()
+
+@enduml

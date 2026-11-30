@@ -1,0 +1,30 @@
+@startuml
+skinparam nodesep 40
+skinparam ranksep 40
+
+' Элементы
+actor "Пользователь" as user
+boundary "Экран подтверждения номера" as sms_screen
+
+control "Ввести код" as verify_code
+control "Создание профиля" as create_client
+
+entity "База данных" as data_base
+
+control "Ошибка правильности кода" as error_ver_code #red
+control "Ошибка БД" as error_db #red
+
+
+user -down-> sms_screen
+
+
+sms_screen --> verify_code
+verify_code --> create_client
+create_client --> data_base
+
+
+verify_code --> error_ver_code
+create_client --> error_db
+
+
+@enduml

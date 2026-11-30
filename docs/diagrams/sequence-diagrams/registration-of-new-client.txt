@@ -1,0 +1,37 @@
+@startuml
+
+' Настройка прерывистых линий жизни
+skinparam LifelineStrategy nosolid
+
+actor "Пользователь" as User
+boundary "Экран подтверждения" as UI
+entity "Сервер" as Server
+entity "База данных" as DB
+
+' 1. Инициализация
+create UI
+User -> UI : openConfirmationScreen()
+Server --> User : sendCode()
+User -> UI : enter code
+
+' 2. Проверка кода
+UI -> UI : verifyCode(sms_code)
+
+alt#red Ошибка правильности кода
+    ' Если код неверный, сразу выводим ошибку, к БД не идем
+    create boundary "Error Msg" as err1 #red
+    UI -[#red]> err1 : showInvalidCodeError()
+else код верный
+    ' 3. Если код верный, идем в БД
+    UI -> DB : createProfile()
+    
+    alt#red Ошибка БД
+        DB -[#red]-> UI : error_db
+        create boundary "Error Msg" as err2 #red
+        UI -[#red]> err2 : 
+    else профиль создан
+        DB --> UI : profile_id (success)
+    end
+end
+
+@enduml

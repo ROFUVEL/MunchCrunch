@@ -1,0 +1,39 @@
+@startuml
+
+' Сплошные линии
+
+skinparam LifelineStrategy nosolid
+
+actor "Сотрудник" as user
+boundary "Окно добавления блюда" as screen
+entity "База Данных" as db
+
+
+' Создание окна (без пустой строки после create!)
+create screen
+user -> screen : openNewDishScreen()
+
+screen -> db : get_categories()
+
+alt#red connection error
+    db -[#red]-> screen : connection error 
+    create boundary "Error Msg" as err1 #red
+    screen [#red]-> err1 :
+else ok
+    db --> screen : categories
+    screen -> screen : load_category()
+end
+
+user -> screen : enter data, send_data()
+screen -> screen : check_data()
+
+alt#red валидация не прошла 
+    create boundary "Error Msg" as err2 #red
+    screen [#red]-> err2 :
+else ok
+    screen -> db : add_dish(dish)
+    db --> screen : ok
+    screen -> screen : clear_fields()
+end
+
+@enduml

@@ -1,0 +1,38 @@
+@startuml
+skinparam ParticipantPadding 20
+
+actor "Пользователь" as user
+boundary "Окно списка адресов" as screen
+entity "student_database" as db
+
+user -> screen : openAddressScreen()
+activate screen
+
+' Этап 1: Получение данных для отображения
+screen -> db : fetchAddresses()
+activate db
+
+opt Ошибка БД
+    db --> screen : error_db
+	note right #red: **Ошибка БД**
+end
+
+db --> screen : addresses_data
+deactivate db
+
+' Этап 2: Выбор и сохранение
+screen -> screen : selectPoint(point_id)
+screen -> db : saveActivePoint(point_id)
+activate db
+
+opt Ошибка БД
+    db --> screen : error_db
+	note right #red: **Ошибка БД**
+end
+
+db --> screen : point_saved
+deactivate db
+
+deactivate screen
+
+@enduml

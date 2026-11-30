@@ -1,0 +1,31 @@
+@startuml
+
+' Настройка прерывистых линий жизни
+skinparam LifelineStrategy nosolid
+
+actor "Пользователь" as User
+boundary "Меню блюд" as Menu
+entity "Локальная База данных" as DB
+
+' 1. Инициализация экрана
+create Menu
+User -> Menu : openMenuScreen()
+
+
+' 2. Добавление товара
+Menu -> DB : add_item_to_cart(item_id)
+
+
+alt#red Ошибка БД
+    DB -[#red]-> Menu : error_db
+    create boundary "Error Msg" as err1 #red
+    Menu -[#red]> err1 : 
+else ok
+    DB --> Menu : item_id
+    
+    ' 3. Обновление итогов только при успехе
+    Menu -> Menu : update_cart_totals()
+end
+
+
+@enduml

@@ -1,0 +1,19 @@
+@startuml
+
+actor user
+
+boundary "окно меню" as main_menu_screen
+
+control "добавить блюдо в меню" as add_dish
+control "перейти к выбору ресторана" as choice_point
+control "перейти в профиль" as to_profile
+control "перейти в корзину" as to_bucket
+
+main_menu_screen --> add_dish
+main_menu_screen --> choice_point
+main_menu_screen --> to_bucket
+main_menu_screen --> to_profile
+
+user -- main_menu_screen 
+
+@enduml

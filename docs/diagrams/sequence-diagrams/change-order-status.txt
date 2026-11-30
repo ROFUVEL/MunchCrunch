@@ -1,0 +1,37 @@
+@startuml
+
+' Настройка прерывистых линий жизни
+skinparam LifelineStrategy nosolid
+
+actor "Сотрудник" as User
+boundary "Окно заказов" as UI
+entity "База Данных" as DB
+
+' 1. Инициализация и загрузка списка заказов
+create UI
+User -> UI : openOrdersScreen()
+
+UI -> DB : fetchOrdersData()
+
+alt#red Ошибка БД (загрузка данных)
+    DB -[#red]-> UI : error_db
+    create boundary "Error Msg" as err1 #red
+    UI -[#red]> err1 : 
+else ok
+    DB --> UI : orders_list
+
+    ' 2. Работа со статусом
+    UI -> UI : selectNewStatus(order_id, status)
+    
+    UI -> DB : updateStatus(order_id, status)
+
+    alt#red Ошибка БД (обновление статуса)
+        DB -[#red]-> UI : error_db
+        create boundary "Error Msg" as err2 #red
+        UI -[#red]> err2 : 
+    else ok
+        DB --> UI : status_updated
+    end
+end
+
+@enduml
