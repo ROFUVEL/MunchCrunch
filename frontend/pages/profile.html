@@ -1,19 +1,22 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
   <link rel="stylesheet" href="../styles/style.css">
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Профиль</title>
 </head>
 <body>
-  <header>
-    <h1>MunchCrunch</h1>
+  <header class="site-header">
+    <a class="header-brand" href="../index.html">MunchCrunch</a>
     <h1 class="header-title">Профиль</h1>
-    <nav>
+    <nav class="header-nav" aria-label="Основная навигация">
       <a href="menu.html">Меню</a>
       <a href="cart.html">Корзина</a>
       <a href="branches.html">Рестораны</a>
-      <a href="profile.html" class="muted">Профиль</a>
+      <a href="orders.html">Заказы</a>
+      <a href="profile.html" aria-current="page">Профиль</a>
+      <a href="login.html" data-guest-only hidden>Войти</a>
     </nav>
   </header>
 

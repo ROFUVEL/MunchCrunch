@@ -3,24 +3,33 @@
 <head>
   <title>MunchCrunch</title>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="styles/style.css">
 </head>
 <body>
 
-  <header>
-    <h1>MunchCrunch</h1>
+  <header class="site-header">
+    <a class="header-brand" href="index.html">MunchCrunch</a>
     <h1 class="header-title">Добро пожаловать</h1>
-    <div class="header-spacer"></div>
+    <nav class="header-nav" aria-label="Основная навигация">
+      <a href="pages/menu.html">Меню</a>
+      <a href="pages/cart.html">Корзина</a>
+      <a href="pages/branches.html">Рестораны</a>
+      <a href="pages/orders.html">Заказы</a>
+      <a href="pages/profile.html">Профиль</a>
+      <a href="pages/login.html" data-guest-only hidden>Войти</a>
+    </nav>
   </header>
 
   <main class="container">
     <div class="card center">
       <div class="actions center-actions">
-        <button type="button" class="big-button" onclick="location.href='pages/login.html'">Войти в аккаунт</button>
+        <button type="button" class="big-button" data-guest-only hidden onclick="location.href='pages/login.html'">Войти в аккаунт</button>
         <button type="button" class="big-button" onclick="location.href='pages/menu.html'">Перейти в меню</button>
       </div>
     </div>
   </main>
 
+  <script src="js/ui.js"></script>
 </body>
 </html>

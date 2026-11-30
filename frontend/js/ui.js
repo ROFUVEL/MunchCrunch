@@ -27,3 +27,16 @@ function getApiUrl() {
     ? window.APP_CONFIG.API_URL
     : '/api';
 }
+
+function updateAuthLinks() {
+  const isLoggedIn = Boolean(localStorage.getItem('userId'));
+  document.querySelectorAll('[data-guest-only]').forEach(el => {
+    el.hidden = isLoggedIn;
+  });
+}
+
+updateAuthLinks();
+window.addEventListener('pageshow', updateAuthLinks);
+window.addEventListener('storage', event => {
+  if (event.key === 'userId' || event.key === null) updateAuthLinks();
+});
