@@ -20,7 +20,7 @@ async function main() {
     const oldSchemaSql = sql
       .replace(/^BEGIN;$/m, '').replace(/^COMMIT;$/m, '')
       .replace(/CREATE TABLE sessions \([\s\S]*?CREATE INDEX sessions_expires_idx ON sessions\(expires_at\);/, '')
-      .replace(/    attempts INTEGER NOT NULL DEFAULT 0 CHECK \(attempts >= 0\),\n/, '');
+      .replace(/    attempts INTEGER NOT NULL DEFAULT 0 CHECK \(attempts >= 0\),\r?\n/, '');
     const migration = fs.readFileSync(path.join(__dirname, '../migrations/003-auth-sessions.sql'), 'utf8')
       .replace(/^BEGIN;$/m, '').replace(/^COMMIT;$/m, '');
     const migrationClient = await pool.connect();
