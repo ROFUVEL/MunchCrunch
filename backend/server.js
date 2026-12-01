@@ -36,7 +36,6 @@ app.post('/api/verify', route(async (req, res) => {
 
 app.post('/api/logout', route(logout));
 
-// Personal URLs require a session. Legacy URLs only expose the current account.
 app.use(['/api/me', '/api/users/:userId'], requireAuth, (req, res, next) => {
   if (req.params.userId === undefined) return next();
   const userId = parseId(req.params.userId);

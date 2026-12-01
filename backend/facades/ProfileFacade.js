@@ -20,7 +20,6 @@ class ProfileFacade {
       throw httpError(400, 'Введите корректный адрес почты');
     }
     const email = value.trim();
-    // Matches the HTML email input syntax; an empty value clears optional email.
     const emailPattern = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
     if (email.length > 254 || (email && !emailPattern.test(email))) {
       throw httpError(400, 'Введите корректный адрес почты');

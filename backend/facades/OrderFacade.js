@@ -35,7 +35,6 @@ class OrderFacade {
       throw httpError(404, 'Ресторан не найден');
     }
 
-    // Используем те же доступные блюда и цены, которые показываются в меню ресторана.
     const dishes = await DatabaseAdapter.getMenuByBranch(branchId);
     const dishById = new Map(dishes.map(d => [d.id, d]));
 

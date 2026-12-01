@@ -15,7 +15,6 @@ function sendApiError(error, res) {
   if ([400, 401, 403, 404, 409, 429].includes(error.status)) {
     return res.status(error.status).json({ error: error.message });
   }
-  // Нарушение внешнего ключа: например, удалён пользователь или ресторан.
   if (error.code === '23503') {
     return res.status(400).json({ error: 'Указанный пользователь, ресторан или блюдо больше не существует' });
   }

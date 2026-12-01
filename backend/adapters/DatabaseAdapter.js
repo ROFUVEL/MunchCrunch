@@ -247,7 +247,6 @@ class DatabaseAdapter {
   }
 
   async verifyAuthCode(phone, code) {
-    // Atomic consumption prevents reuse by concurrent requests.
     const result = await pool.query(
       `UPDATE auth_codes SET attempts = attempts + 1, is_used = (code = $2)
        WHERE phone = $1 AND is_used = false AND expires_at > NOW() AND attempts < 5

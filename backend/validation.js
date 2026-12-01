@@ -3,7 +3,6 @@ function isValidPhone(phone) {
 }
 
 function isPositiveInteger(value) {
-  // В БД идентификаторы и количество хранятся в столбцах INTEGER.
   return Number.isInteger(value) && value > 0 && value <= 2147483647;
 }
 

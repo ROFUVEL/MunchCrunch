@@ -41,7 +41,6 @@ async function logout(req, res) {
   res.json({ success: true });
 }
 
-// Same-origin site: reject cross-site mutations, including login/logout CSRF.
 function sameOrigin(req, res, next) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   const origin = req.get('origin');
