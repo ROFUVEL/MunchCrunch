@@ -1,0 +1,34 @@
+@startuml
+title 2. Подтверждение кода
+skinparam nodesep 40
+skinparam ranksep 40
+actor "Клиент" as user
+boundary "Экран подтверждения" as screen
+control "Ввести и отправить код" as submit
+rectangle "Сервер Express / DatabaseAdapter" {
+  control "Проверить формат телефона и кода" as validate
+  control "Проверить и погасить код" as verify
+  control "Получить пользователя\nи создать сессию" as session
+}
+entity "База данных PostgreSQL\nusers, auth_codes, sessions" as db
+control "Ошибка формата / неверный код\n400 / 401" as invalid #red
+control "Пользователь не найден: 404" as missing #red
+control "Ошибка сети / сервера / БД" as failure #red
+user -down-> screen
+screen --> submit
+submit --> validate : POST /api/verify
+validate --> verify
+validate -[#red]-> invalid
+verify --> db
+verify --> session
+verify -[#red]-> invalid
+session --> db
+session --> screen : Set-Cookie, успешный вход
+session -[#red]-> missing
+submit -[#red]-> failure
+verify -[#red]-> failure
+session -[#red]-> failure
+invalid -[#red]-> screen
+missing -[#red]-> screen
+failure -[#red]-> screen
+@enduml

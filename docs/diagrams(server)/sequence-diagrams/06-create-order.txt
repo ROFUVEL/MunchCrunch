@@ -1,0 +1,67 @@
+@startuml
+title 6. Оформление заказа
+skinparam LifelineStrategy nosolid
+actor "Клиент" as User
+boundary "Экран корзины" as UI
+entity "localStorage" as Local
+control "Сервер Express\nDatabaseAdapter" as Server
+control "OrderFacade" as Facade
+entity "База данных PostgreSQL" as DB
+boundary "Сообщение" as Error #red
+User -> UI : Оформить заказ
+UI -> Local : Прочитать корзину и branchId
+Local --> UI : Корзина, выбранная точка
+alt#red Пустая корзина / нет входа / не выбрана точка
+  UI -[#red]-> Error : Предложить заполнить корзину,\nвойти или выбрать ресторан
+else Предварительные условия выполнены
+  UI -> UI : Заблокировать повторную отправку
+  UI -> Server : GET /api/menu?branchId=...
+  Server -> DB : Проверить точку, получить доступные блюда
+  DB --> Server : Меню точки
+  Server --> UI : 200, актуальные цены и блюда
+  UI -> Local : Сохранить актуальные цены и названия
+  alt#red Проверка не удалась / есть недоступные блюда
+    UI -[#red]-> Error : Показать причину, заказ не отправлять
+  else Цены изменились
+    UI -> UI : Показать новую сумму\nПредложить повторно оформить заказ
+  else Корзина проверена, цены не изменились
+    UI -> Server : POST /api/orders {branchId, items}\nCookie сессии
+    Server -> DB : getSessionUser(hashToken)
+    DB --> Server : Текущий пользователь или отсутствие
+    alt#red Нет действующей сессии
+      Server -[#red]-> UI : 401 {error}
+      UI -[#red]-> Error : Предложить войти
+    else Сессия действительна
+      Server -> Server : Проверить branchId и items
+      Server -> Facade : createOrder(userId из сессии, branchId, items)
+      Facade -> DB : Через DatabaseAdapter: проверить клиента,\nточку, получить меню и серверные цены
+      DB --> Facade : Данные для проверки
+      alt#red Некорректные позиции / блюдо недоступно / объект не найден
+        Facade -[#red]-> Server : Ошибка проверки
+        Server -[#red]-> UI : 400 / 404 {error}
+        UI -[#red]-> Error : Показать причину
+      else Данные корректны
+        Facade -> DB : DatabaseAdapter.createFullOrder(...)\nBEGIN; INSERT orders; INSERT order_items
+        alt#red Ошибка сохранения
+          DB -[#red]-> Facade : ROLLBACK, ошибка
+          Facade -[#red]-> Server : Передать ошибку
+          Server -[#red]-> UI : 400 (внешний ключ) / 500 {error}
+          UI -[#red]-> Error : Показать ошибку, сохранить корзину
+        else Заказ сохранён
+          DB --> Facade : COMMIT, заказ со статусом created
+          Facade --> Server : Заказ
+          Server --> UI : 201, созданный заказ
+          UI -> Local : Удалить cart
+          UI -> UI : Показать успех, перейти к заказам
+        end
+      end
+    end
+  end
+  UI -> UI : Разблокировать отправку (finally)
+end
+note over UI, Server #FFCCCC
+  Ошибки проверки тела запроса: 400 до вызова OrderFacade.
+  Ошибка сети / сервера / БД: уведомление, корзина сохраняется.
+  sameOrigin: 403 для изменяющего запроса с другого сайта.
+end note
+@enduml

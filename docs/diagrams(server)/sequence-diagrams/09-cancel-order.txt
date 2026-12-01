@@ -1,0 +1,61 @@
+@startuml
+title 9. Отмена заказа
+skinparam LifelineStrategy nosolid
+actor "Клиент" as User
+boundary "Экран заказов" as UI
+control "Сервер Express\nDatabaseAdapter" as Server
+control "OrderFacade" as Facade
+entity "База данных PostgreSQL" as DB
+boundary "Сообщение об ошибке" as Error #red
+note over User, UI
+  Кнопка отмены отображается для статуса created.
+  Сервер повторно проверяет статус независимо от интерфейса.
+end note
+User -> UI : Нажать «Отменить заказ»
+UI -> UI : Заблокировать повторную отмену этого заказа
+UI -> Server : POST /api/me/orders/{orderId}/cancel\nCookie сессии
+Server -> DB : getSessionUser(hashToken)
+DB --> Server : Пользователь или отсутствие
+alt#red Нет действующей сессии
+  Server -[#red]-> UI : 401 {error}
+  UI -[#red]-> Error : Показать ошибку
+else Сессия действительна
+  Server -> Facade : cancelOrder(orderId, userId из сессии)
+  Facade -> Facade : Проверить ID
+  Facade -> DB : DatabaseAdapter.getOrderById(orderId)\nпри корректных ID
+  DB --> Facade : Заказ или отсутствие
+  alt#red Некорректный ID / нет заказа / чужой заказ
+    Facade -[#red]-> Server : 400 / 404 / 403
+    Server -[#red]-> UI : {error}, соответствующий статус
+    UI -[#red]-> Error : Показать ошибку
+  else Заказ принадлежит клиенту
+    alt#red Статус не равен created
+      Facade -[#red]-> Server : 409 Нельзя отменить заказ
+      Server -[#red]-> UI : 409 {error}
+      UI -[#red]-> Error : Показать причину
+    else Статус равен created
+      Facade -> DB : DatabaseAdapter.cancelCreatedOrder(orderId, userId)\nUPDATE orders SET status='cancelled'\nWHERE id=orderId AND user_id=userId AND status='created'
+      DB --> Facade : Обновлённый заказ или отсутствие строки
+      alt#red Статус успел измениться, строка не обновлена
+        Facade -[#red]-> Server : 409 Статус заказа изменился
+        Server -[#red]-> UI : 409 {error}
+        UI -[#red]-> Error : Предложить обновить список
+      else Отмена выполнена
+        Facade --> Server : Обновлённый заказ
+        Server --> UI : 200, заказ со статусом cancelled
+        UI -> UI : Показать «Заказ отменён»
+      end
+    end
+  end
+end
+UI -> UI : Снять блокировку отмены (finally)
+UI -> Server : GET /api/me/orders\nОбновить список после любой попытки
+Server -> DB : Проверить сессию, получить заказы клиента
+DB --> Server : Заказы
+Server --> UI : Список заказов или ошибка
+UI -> UI : Обновить список; при 401 перейти ко входу
+note over UI, Server #FFCCCC
+  Ошибка сети / сервера / БД (500): показать уведомление.
+  sameOrigin: 403 для изменяющего запроса с другого сайта.
+end note
+@enduml

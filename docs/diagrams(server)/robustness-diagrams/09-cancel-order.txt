@@ -1,0 +1,38 @@
+@startuml
+title 9. Отмена заказа
+skinparam nodesep 40
+skinparam ranksep 40
+actor "Клиент" as user
+boundary "Экран заказов" as screen
+control "Отправить запрос отмены\nЗаблокировать повторное нажатие" as submit
+rectangle "Сервер Express / DatabaseAdapter" {
+  control "Проверить сессию" as auth
+  control "OrderFacade: проверить ID,\nналичие заказа и владельца" as access
+  control "Проверить статус created" as status
+  control "Отменить заказ условным UPDATE\nтолько для владельца и статуса created" as cancel
+}
+entity "База данных PostgreSQL\nsessions, users, orders" as db
+control "Ошибка доступа или запроса\n400 / 401 / 403 / 404" as denied #red
+control "Отмена недопустима / статус изменился\n409" as conflict #red
+control "Ошибка сети / сервера / БД" as failure #red
+user -down-> screen
+screen --> submit : отменить заказ
+submit --> auth : POST /api/me/orders/{orderId}/cancel
+auth --> db
+auth --> access
+access --> db
+access --> status
+status --> cancel
+cancel --> db
+cancel --> screen : заказ отменён
+screen --> auth : GET /api/me/orders\nобновить список после попытки
+auth -[#red]-> denied
+access -[#red]-> denied
+status -[#red]-> conflict
+cancel -[#red]-> conflict
+submit -[#red]-> failure
+cancel -[#red]-> failure
+denied -[#red]-> screen
+conflict -[#red]-> screen
+failure -[#red]-> screen
+@enduml

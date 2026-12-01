@@ -1,0 +1,49 @@
+@startuml
+title 8. Просмотр состава заказа
+skinparam LifelineStrategy nosolid
+actor "Клиент" as User
+boundary "Экран заказов" as UI
+control "Сервер Express\nDatabaseAdapter" as Server
+control "OrderFacade" as Facade
+entity "База данных PostgreSQL" as DB
+boundary "Сообщение об ошибке" as Error #red
+User -> UI : Раскрыть «Состав заказа»
+UI -> UI : Проверить orderItemsCache
+alt Состав уже загружен
+  UI -> UI : Показать позиции из кеша страницы
+else Состава нет в кеше
+  UI -> Server : GET /api/me/orders/{orderId}/items\nCookie сессии
+  Server -> DB : getSessionUser(hashToken)
+  DB --> Server : Пользователь или отсутствие
+  alt#red Нет действующей сессии
+    Server -[#red]-> UI : 401 {error}
+    UI -[#red]-> Error : Не удалось загрузить состав
+  else Сессия действительна
+    Server -> Facade : getUserOrderItems(orderId, userId из сессии)
+    Facade -> Facade : Проверить положительные целочисленные ID
+    alt#red Некорректный ID
+      Facade -[#red]-> Server : 400
+      Server -[#red]-> UI : 400 {error}
+      UI -[#red]-> Error : Не удалось загрузить состав
+    else ID корректны
+      Facade -> DB : DatabaseAdapter.getOrderById(orderId)
+      DB --> Facade : Заказ или отсутствие
+      alt#red Заказ отсутствует / принадлежит другому клиенту
+        Facade -[#red]-> Server : 404 / 403
+        Server -[#red]-> UI : 404 / 403 {error}
+        UI -[#red]-> Error : Не удалось загрузить состав
+      else Заказ принадлежит клиенту
+        Facade -> DB : DatabaseAdapter.getOrderItems(orderId)\norder_items JOIN dishes
+        DB --> Facade : Позиции с названиями, количеством и ценами
+        Facade --> Server : Позиции заказа
+        Server --> UI : 200, список позиций
+        UI -> UI : Сохранить в orderItemsCache\nПоказать позиции и суммы или пустой список
+      end
+    end
+  end
+end
+note over UI, Server #FFCCCC
+  Ошибка сети / сервера / БД (500): показать сообщение
+  в разделе состава. Для повтора закрыть и открыть раздел.
+end note
+@enduml

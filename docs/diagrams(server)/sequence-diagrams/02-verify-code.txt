@@ -1,0 +1,56 @@
+@startuml
+title 2. Подтверждение кода
+skinparam LifelineStrategy nosolid
+actor "Клиент" as User
+boundary "Экран подтверждения" as UI
+control "Сервер Express\nDatabaseAdapter" as Server
+entity "База данных PostgreSQL" as DB
+boundary "Сообщение об ошибке" as Error #red
+note over UI, DB
+  Предусловие: POST /api/login выполнен.
+  Пользователь и код уже сохранены в БД.
+end note
+User -> UI : Ввести код и подтвердить
+alt Незаполненный код или длина не равна 4
+  UI -[#red]-> Error : Введите 4-значный код
+else Предварительная проверка пройдена
+  UI -> Server : POST /api/verify {phone, code}
+  Server -> Server : Проверить телефон и формат кода
+  alt#red Некорректные данные
+    Server -[#red]-> UI : 400 {error}
+    UI -[#red]-> Error : Показать ошибку
+  else Формат корректен
+    Server -> DB : verifyAuthCode(phone, code)\nУчесть срок, попытки и использование
+    DB --> Server : Результат проверки; обновить attempts / is_used
+    alt#red Код не принят
+      Server -[#red]-> UI : 401 Неверный или просроченный код
+      UI -[#red]-> Error : Показать ошибку
+    else Код принят
+      Server -> DB : getUserByPhone(phone)
+      DB --> Server : Пользователь или отсутствие
+      alt#red Пользователь не найден
+        Server -[#red]-> UI : 404 {error}
+        UI -[#red]-> Error : Показать ошибку
+      else Пользователь найден
+        Server -> DB : createSession(hashToken, userId, expiresAt)
+        DB --> Server : Сессия сохранена
+        opt В запросе есть прежний токен сессии
+          Server -> DB : deleteSession(hashToken прежнего токена)
+          DB --> Server : Выполнено
+        end
+        Server --> UI : 200 {success, userId}\nSet-Cookie: munchcrunch_session (HttpOnly)
+        UI -> Server : GET /api/me (refreshSession)
+        Server -> DB : Проверить сессию и получить пользователя
+        DB --> Server : Пользователь
+        Server --> UI : Данные текущего пользователя
+        UI -> UI : Удалить verifyPhone из sessionStorage\nПоказать успех, перейти в меню
+      end
+    end
+  end
+end
+note over UI, Server #FFCCCC
+  Ошибка сети: показать уведомление.
+  Неожиданная ошибка сервера/БД: 500 {error}.
+  sameOrigin отклоняет изменяющий запрос с другого сайта: 403.
+end note
+@enduml

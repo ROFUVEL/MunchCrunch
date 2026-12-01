@@ -1,0 +1,35 @@
+@startuml
+title 8. Просмотр состава заказа
+skinparam nodesep 40
+skinparam ranksep 40
+actor "Клиент" as user
+boundary "Экран заказов\nРаздел «Состав заказа»" as screen
+control "Раскрыть состав заказа\nПроверить кеш страницы" as open
+entity "Кеш страницы\norderItemsCache" as cache
+rectangle "Сервер Express / DatabaseAdapter" {
+  control "Проверить сессию" as auth
+  control "OrderFacade: проверить ID,\nналичие заказа и владельца" as access
+  control "Получить позиции\nс названиями блюд" as items
+}
+entity "База данных PostgreSQL\nsessions, users, orders, order_items, dishes" as db
+control "Ошибка доступа или запроса\n400 / 401 / 403 / 404" as denied #red
+control "Ошибка сети / сервера / БД" as failure #red
+user -down-> screen
+screen --> open
+open --> cache
+cache --> screen : ранее загруженные позиции
+open --> auth : GET /api/me/orders/{orderId}/items\nесли нет в кеше
+auth --> db
+auth --> access
+access --> db
+access --> items
+items --> db
+items --> cache : сохранить полученные позиции
+items --> screen : показать количество, цены и суммы
+auth -[#red]-> denied
+access -[#red]-> denied
+open -[#red]-> failure
+items -[#red]-> failure
+denied -[#red]-> screen
+failure -[#red]-> screen
+@enduml

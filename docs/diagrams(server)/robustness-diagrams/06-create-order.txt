@@ -1,0 +1,39 @@
+@startuml
+title 6. Оформление заказа
+skinparam nodesep 40
+skinparam ranksep 40
+actor "Клиент" as user
+boundary "Экран корзины" as screen
+entity "localStorage\nкорзина, branchId" as local
+control "Проверить корзину, вход и точку\nОбновить цены и доступность" as prepare
+rectangle "Сервер Express / DatabaseAdapter" {
+  control "Получить меню точки" as menu
+  control "Проверить сессию\nи данные запроса" as validate
+  control "OrderFacade: проверить клиента,\nточку и блюда; взять цены из БД" as order
+  control "Сохранить заказ и позиции\nодной транзакцией" as save
+}
+entity "База данных PostgreSQL" as db
+control "Пустая корзина / нет входа или точки\nНедоступные блюда / изменились цены" as invalid #red
+control "Ошибка API: 400 / 401 / 404\nОшибка сети / сервера / БД" as failure #red
+user -down-> screen
+screen --> prepare
+prepare --> local
+prepare --> menu : GET /api/menu?branchId=...
+menu --> db
+menu --> prepare : актуальное меню
+prepare -[#red]-> invalid
+prepare --> validate : POST /api/orders
+validate --> db : сессия
+validate --> order
+order --> db
+order --> save
+save --> db : BEGIN / INSERT / COMMIT
+save --> screen : 201, заказ
+screen --> local : очистить корзину при успехе
+menu -[#red]-> failure
+validate -[#red]-> failure
+order -[#red]-> failure
+save -[#red]-> failure
+invalid -[#red]-> screen
+failure -[#red]-> screen
+@enduml

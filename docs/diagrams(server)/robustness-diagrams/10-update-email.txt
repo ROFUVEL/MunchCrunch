@@ -1,0 +1,34 @@
+@startuml
+title 10. Изменение электронной почты
+skinparam nodesep 40
+skinparam ranksep 40
+actor "Клиент" as user
+boundary "Экран профиля\nФорма электронной почты" as screen
+control "Ввести почту\nПроверить HTML-форму и отправить" as submit
+rectangle "Сервер Express / DatabaseAdapter" {
+  control "Проверить сессию" as auth
+  control "Проверить тип, формат\nи длину email" as validate
+  control "Сохранить почту\nтекущего пользователя" as save
+}
+entity "База данных PostgreSQL\nsessions, users" as db
+control "Некорректная почта: 400" as invalid #red
+control "Нет сессии / пользователя\n401 / 404" as denied #red
+control "Ошибка сети / сервера / БД" as failure #red
+user -down-> screen
+screen --> submit
+submit --> auth : PATCH /api/me
+auth --> db
+auth --> validate
+validate --> save
+save --> db : пустая строка сохраняется как NULL
+save --> screen : обновлённые данные, уведомление
+submit -[#red]-> invalid : HTML-валидация
+validate -[#red]-> invalid
+auth -[#red]-> denied
+save -[#red]-> denied
+submit -[#red]-> failure
+save -[#red]-> failure
+invalid -[#red]-> screen
+denied -[#red]-> screen
+failure -[#red]-> screen
+@enduml

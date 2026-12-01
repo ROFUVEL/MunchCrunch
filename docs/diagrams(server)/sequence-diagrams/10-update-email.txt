@@ -1,0 +1,45 @@
+@startuml
+title 10. Изменение электронной почты
+skinparam LifelineStrategy nosolid
+actor "Клиент" as User
+boundary "Экран профиля" as UI
+control "Сервер Express\nDatabaseAdapter" as Server
+entity "База данных PostgreSQL" as DB
+boundary "Сообщение об ошибке" as Error #red
+note over User, UI : Предусловие: профиль загружен, форма показана.
+User -> UI : Ввести почту и нажать «Сохранить»
+UI -> UI : HTML-валидация email, maxlength=254
+alt#red HTML-валидация не пройдена
+  UI -[#red]-> Error : Сообщение проверки формы браузера
+else Форма корректна (пустая почта допустима)
+  UI -> UI : Удалить пробелы по краям\nЗаблокировать кнопку сохранения
+  UI -> Server : PATCH /api/me {email}\nCookie сессии
+  Server -> DB : getSessionUser(hashToken)
+  DB --> Server : Текущий пользователь или отсутствие
+  alt#red Нет действующей сессии
+    Server -[#red]-> UI : 401 {error}
+    UI -[#red]-> Error : Показать ошибку
+  else Сессия действительна
+    Server -> Server : Проверить тип string, trim,\nдлину <=254 и формат непустого email
+    alt#red Некорректная почта
+      Server -[#red]-> UI : 400 Введите корректный адрес почты
+      UI -[#red]-> Error : Показать ошибку
+    else Почта корректна
+      Server -> DB : updateUserEmail(userId из сессии, email или NULL)
+      DB --> Server : Обновлённый пользователь или отсутствие
+      alt#red Пользователь не найден
+        Server -[#red]-> UI : 404 {error}
+        UI -[#red]-> Error : Показать ошибку
+      else Почта сохранена
+        Server --> UI : 200, обновлённые данные пользователя
+        UI -> UI : Обновить поле email\nПоказать «Почта сохранена»
+      end
+    end
+  end
+  UI -> UI : Разблокировать кнопку (finally)
+end
+note over UI, Server #FFCCCC
+  Ошибка сети / сервера / БД (500): показать уведомление.
+  sameOrigin: 403 для изменяющего запроса с другого сайта.
+end note
+@enduml
