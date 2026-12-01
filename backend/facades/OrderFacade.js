@@ -3,11 +3,11 @@ const { isPositiveInteger, isValidOrderItems } = require('../validation');
 const { badRequest, httpError } = require('../errors');
 
 class OrderFacade {
-  
+
   async createOrder(userId, branchId, items) {
-    
+
     if (!isPositiveInteger(userId) || !isPositiveInteger(branchId)) {
-      throw badRequest('Некорректные данные заказа');
+      throw badRequest(!isPositiveInteger(userId) ? 'Некорректный ID пользователя' : 'Некорректный ID ресторана');
     }
 
     if (!Array.isArray(items) || items.length === 0) {
@@ -34,7 +34,7 @@ class OrderFacade {
     if (!await DatabaseAdapter.getBranchById(branchId)) {
       throw httpError(404, 'Ресторан не найден');
     }
-    
+
     // Используем те же доступные блюда и цены, которые показываются в меню ресторана.
     const dishes = await DatabaseAdapter.getMenuByBranch(branchId);
     const dishById = new Map(dishes.map(d => [d.id, d]));
@@ -60,36 +60,23 @@ class OrderFacade {
         price: price
       });
     }
-    
+
     const order = await DatabaseAdapter.createFullOrder(userId, branchId, orderItems);
 
     return order;
   }
-  
+
   async getUserOrders(userId) {
-    if (!userId) {
-      throw new Error('Пользователь не указан');
+    if (!isPositiveInteger(userId)) throw badRequest('Некорректный ID пользователя');
+    if (!await DatabaseAdapter.getUserById(userId)) {
+      throw httpError(404, 'Пользователь не найден');
     }
-    return await DatabaseAdapter.getUserOrders(userId);
+    return DatabaseAdapter.getUserOrders(userId);
   }
-  
-  async getOrderById(orderId) {
-    if (!orderId) {
-      throw new Error('ID заказа не указан');
-    }
-    return await DatabaseAdapter.getOrderById(orderId);
-  }
-  
-  async getOrderItems(orderId) {
-    if (!orderId) {
-      throw new Error('ID заказа не указан');
-    }
-    return await DatabaseAdapter.getOrderItems(orderId);
-  }
-  
+
   async cancelOrder(orderId, userId) {
     const order = await this.getUserOrder(orderId, userId);
-    
+
     if (order.status !== 'created') {
       throw httpError(409, 'Нельзя отменить заказ в статусе: ' + order.status);
     }
@@ -114,33 +101,6 @@ class OrderFacade {
   async getUserOrderItems(orderId, userId) {
     await this.getUserOrder(orderId, userId);
     return DatabaseAdapter.getOrderItems(orderId);
-  }
-  
-  async getUserOrderStats(userId) {
-    const orders = await this.getUserOrders(userId);
-    
-    const stats = {
-      total: orders.length,
-      totalSpent: 0,
-      created: 0,
-      cooking: 0,
-      ready: 0,
-      issued: 0,
-      cancelled: 0
-    };
-
-    for (const order of orders) {
-      stats.totalSpent += parseFloat(order.total_price);
-      switch (order.status) {
-        case 'created': stats.created++; break;
-        case 'cooking': stats.cooking++; break;
-        case 'ready': stats.ready++; break;
-        case 'issued': stats.issued++; break;
-        case 'cancelled': stats.cancelled++; break;
-      }
-    }
-
-    return stats;
   }
 
 }
