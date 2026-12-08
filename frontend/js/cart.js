@@ -1,5 +1,3 @@
-const API_URL = getApiUrl();
-
 let checkedBranchId = null;
 let availableDishIds = [];
 let isCheckingCart = false;
@@ -13,9 +11,7 @@ async function refreshCart() {
 
   try {
     if (!branchId) return false;
-    const res = await fetch(`${API_URL}/menu?branchId=${branchId}`);
-    if (!res.ok) throw new Error('Ошибка загрузки меню');
-    const dishes = await res.json();
+    const dishes = await api.getMenu(branchId);
     if (!Array.isArray(dishes)) throw new Error('Некорректное меню');
     if (branchId !== getSelectedBranch()) return false;
 
@@ -70,10 +66,7 @@ async function loadSelectedBranch() {
   }
   
   try {
-    const res = await fetch(`${API_URL}/branches`);
-    if (!res.ok) throw new Error('Ошибка загрузки');
-    
-    const branches = await res.json();
+    const branches = await api.getBranches();
     const branch = branches.find(b => b.id === Number(branchId));
     
     if (branch) {
@@ -240,26 +233,11 @@ async function checkout() {
       branchId: Number(branchId),
       items: cart.map(item => ({
         dishId: item.dishId,
-        quantity: item.quantity,
-        price: item.price
+        quantity: item.quantity
       }))
     };
 
-    const res = await fetch(`${API_URL}/orders`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(orderData)
-    });
-
-    const data = await res.json().catch(() => ({}));
-
-    if (!res.ok) {
-      if (res.status === 401) { currentUser = null; updateAuthLinks(); }
-      showNotice(data.error || 'Не удалось оформить заказ', 'error');
-      return;
-    }
+    await api.createOrder(orderData);
     
     localStorage.removeItem('cart');
     showNotice('Заказ оформлен!', 'success');
@@ -271,8 +249,9 @@ async function checkout() {
     }, 1500);
     
   } catch (e) {
+    if (e.status === 401) { currentUser = null; updateAuthLinks(); }
     console.error('Ошибка оформления:', e);
-    showNotice('Ошибка сети при оформлении заказа', 'error');
+    showNotice(e.message || 'Не удалось оформить заказ', 'error');
   } finally {
     isSubmittingOrder = false;
     renderCart();

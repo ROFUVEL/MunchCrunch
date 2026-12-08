@@ -11,6 +11,7 @@ test.each([true, false])('Навигация использует ответ с�
     window: { addEventListener: jest.fn() },
     document: { querySelectorAll: selector => selector === '[data-auth-only]' ? [authLink] : [guestLink] }
   });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../../frontend/js/api.js'), 'utf8'), page);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../../frontend/js/ui.js'), 'utf8'), page);
   await vm.runInContext('authReady', page);
   expect(authLink.hidden).toBe(!loggedIn);

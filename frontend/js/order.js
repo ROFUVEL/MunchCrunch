@@ -1,5 +1,3 @@
-const API_URL = getApiUrl();
-
 function getUserId() {
   return currentUser?.id || null;
 }
@@ -13,11 +11,7 @@ async function cancelOrder(orderId) {
   if (cancellingOrders.has(orderId)) return;
   cancellingOrders.add(orderId);
   try {
-    const res = await fetch(`${API_URL}/me/orders/${orderId}/cancel`, {
-      method: 'POST'
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Не удалось отменить заказ');
+    await api.cancelOrder(orderId);
     showNotice('Заказ отменён', 'success');
   } catch (e) {
     showNotice(e.message || 'Не удалось отменить заказ', 'error');
@@ -55,9 +49,7 @@ function addOrderItemsSection(card, orderId) {
     if (orderItemsCache.has(orderId)) return;
     content.textContent = 'Загрузка...';
     try {
-      const res = await fetch(`${API_URL}/me/orders/${orderId}/items`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Не удалось загрузить состав заказа');
+      const data = await api.getOrderItems(orderId);
       orderItemsCache.set(orderId, data);
       renderOrderItems(content, data);
     } catch (e) {
@@ -78,17 +70,10 @@ async function loadUserOrders() {
   }
   
   try {
-    const res = await fetch(`${API_URL}/me/orders`);
-    
-    if (!res.ok) {
-      if (res.status === 401) { stopAutoRefresh(); window.location.href = 'login.html'; return; }
-      const error = await res.json().catch(() => ({}));
-      throw new Error(error.error || 'Ошибка загрузки');
-    }
-    
-    const orders = await res.json();
+    const orders = await api.getUserOrders();
     renderOrders(orders);
   } catch (e) {
+    if (e.status === 401) { stopAutoRefresh(); window.location.href = 'login.html'; return; }
     console.error('Ошибка:', e);
     showNotice(e.message || 'Ошибка загрузки заказов', 'error');
   }

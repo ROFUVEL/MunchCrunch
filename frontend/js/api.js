@@ -1,137 +1,60 @@
-const API_URL = getApiUrl();
-
-function getUserId() {
-  return currentUser?.id || null;
-}
-
-function getSelectedBranch() {
-  return localStorage.getItem('branchId');
-}
-
-async function apiFetch(url, options = {}) {
-  
-  const defaultOptions = {
-    headers: {
-      'Content-Type': 'application/json'
+// HTTP client only: page scripts manage UI, session state and localStorage.
+const api = (() => {
+  async function request(path, options = {}) {
+    const baseUrl = (window.APP_CONFIG?.API_URL || '/api').replace(/\/$/, '');
+    let response;
+    try {
+      response = await fetch(baseUrl + path, { credentials: 'same-origin', ...options });
+    } catch {
+      throw new Error('Ошибка сети. Проверьте подключение и повторите попытку.');
     }
-  };
-  
-  const mergedOptions = {
-    ...defaultOptions,
-    ...options,
-    headers: {
-      ...defaultOptions.headers,
-      ...(options.headers || {})
+
+    let data;
+    try {
+      data = await response.json();
+    } catch {
+      const error = new Error(response.ok
+        ? 'Сервер вернул некорректный JSON'
+        : `Ошибка запроса (${response.status})`);
+      error.status = response.status;
+      throw error;
     }
-  };
-  
-  const res = await fetch(`${API_URL}${url}`, mergedOptions);
-  
-  
-  return res;
-}
+    if (!response.ok) {
+      const error = new Error(typeof data?.error === 'string'
+        ? data.error : `Ошибка запроса (${response.status})`);
+      error.status = response.status;
+      throw error;
+    }
+    return data;
+  }
 
-async function getMenu() {
-  const branchId = getSelectedBranch();
-  
-  if (!branchId) {
-    throw new Error('Филиал не выбран');
+  function send(path, method, data) {
+    return request(path, {
+      method,
+      ...(data === undefined ? {} : {
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      })
+    });
   }
-  
-  const res = await fetch(`${API_URL}/menu?branchId=${branchId}`);
-  
-  if (!res.ok) {
-    throw new Error('Ошибка загрузки меню');
-  }
-  
-  return res.json();
-}
 
-async function getBranches() {
-  const res = await fetch(`${API_URL}/branches`);
-  
-  if (!res.ok) {
-    throw new Error('Ошибка загрузки филиалов');
-  }
-  
-  return res.json();
-}
-
-async function createOrder(data) {
-  const userId = getUserId();
-  
-  if (!userId) {
-    throw new Error('Не авторизован');
-  }
-  
-  const res = await apiFetch('/orders', {
-    method: "POST",
-    body: JSON.stringify({
-      branchId: data.branchId || getSelectedBranch(),
-      items: data.items
-    })
+  return Object.freeze({
+    requestCode: phone => send('/login', 'POST', { phone }),
+    verifyCode: (phone, code) => send('/verify', 'POST', { phone, code }),
+    logout: () => send('/logout', 'POST'),
+    getUserProfile: () => request('/me', { cache: 'no-store' }),
+    updateEmail: email => send('/me', 'PATCH', { email }),
+    getBranches: () => request('/branches'),
+    getCategories: () => request('/categories'),
+    getCatalog: () => request('/catalog'),
+    getMenu: branchId => request('/menu?branchId=' + encodeURIComponent(branchId)),
+    createOrder: ({ branchId, items }) => send('/orders', 'POST', {
+      branchId: Number(branchId),
+      items: items.map(({ dishId, quantity }) => ({ dishId, quantity }))
+    }),
+    getUserOrders: () => request('/me/orders'),
+    getUserOrder: orderId => request('/me/orders/' + encodeURIComponent(orderId)),
+    getOrderItems: orderId => request('/me/orders/' + encodeURIComponent(orderId) + '/items'),
+    cancelOrder: orderId => send('/me/orders/' + encodeURIComponent(orderId) + '/cancel', 'POST')
   });
-  
-  if (!res.ok) {
-    const error = await res.json().catch(() => ({}));
-    throw new Error(error.error || 'Ошибка создания заказа');
-  }
-  
-  return res.json();
-}
-
-async function getUserOrders() {
-  const userId = getUserId();
-  
-  if (!userId) {
-    throw new Error('Не авторизован');
-  }
-  
-  const res = await apiFetch('/me/orders');
-  
-  if (!res.ok) {
-    throw new Error('Ошибка загрузки заказов');
-  }
-  
-  return res.json();
-}
-
-async function getCategories() {
-  const res = await fetch(`${API_URL}/categories`);
-  
-  if (!res.ok) {
-    throw new Error('Ошибка загрузки категорий');
-  }
-  
-  return res.json();
-}
-
-async function getUserProfile() {
-  const userId = getUserId();
-  
-  if (!userId) {
-    throw new Error('Не авторизован');
-  }
-  
-  const res = await apiFetch('/me');
-  
-  if (!res.ok) {
-    throw new Error('Ошибка загрузки профиля');
-  }
-  
-  return res.json();
-}
-
-
-async function logout() {
-  try {
-    const response = await fetch(`${API_URL}/logout`, { method: 'POST' });
-    if (!response.ok) throw new Error();
-  } catch { showNotice('Не удалось выйти. Повторите попытку.', 'error'); return; }
-  currentUser = null;
-  updateAuthLinks();
-  localStorage.removeItem('userId');
-  localStorage.removeItem('userPhone');
-  sessionStorage.removeItem('verifyPhone');
-  window.location.href = 'login.html';
-}
+})();

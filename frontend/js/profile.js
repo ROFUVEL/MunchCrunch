@@ -1,5 +1,3 @@
-const API_URL = getApiUrl();
-
 async function loadProfile() {
   await authReady;
   const userId = currentUser?.id;
@@ -10,13 +8,10 @@ async function loadProfile() {
   }
   
   try {
-    const res = await fetch(`${API_URL}/me`);
-    if (res.status === 401) { window.location.href = 'login.html'; return; }
-    if (!res.ok) throw new Error('Ошибка загрузки');
-    
-    const user = await res.json();
+    const user = await api.getUserProfile();
     renderProfile(user);
   } catch (e) {
+    if (e.status === 401) { window.location.href = 'login.html'; return; }
     const container = document.getElementById('profile');
     if (container) {
       container.innerHTML = '<div class="card" role="alert">Не удалось загрузить профиль. Попробуйте обновить страницу.</div>';
@@ -53,13 +48,7 @@ function renderProfile(user) {
     const button = event.currentTarget.querySelector('button');
     button.disabled = true;
     try {
-      const res = await fetch(`${API_URL}/me`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: emailInput.value.trim() })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Не удалось сохранить почту');
+      const data = await api.updateEmail(emailInput.value.trim());
       emailInput.value = data.email || '';
       showNotice('Почта сохранена', 'success');
     } catch (error) {
@@ -84,8 +73,7 @@ function renderProfile(user) {
 
 async function logout() {
   try {
-    const response = await fetch(`${API_URL}/logout`, { method: 'POST' });
-    if (!response.ok) throw new Error();
+    await api.logout();
   } catch { showNotice('Не удалось выйти. Повторите попытку.', 'error'); return; }
   currentUser = null;
   updateAuthLinks();

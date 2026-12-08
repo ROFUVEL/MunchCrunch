@@ -22,12 +22,6 @@ function showNotice(message, variant = 'info') {
   }, 3500);
 }
 
-function getApiUrl() {
-  return window.APP_CONFIG && window.APP_CONFIG.API_URL
-    ? window.APP_CONFIG.API_URL
-    : '/api';
-}
-
 function updateAuthLinks() {
   const isLoggedIn = Boolean(currentUser);
   document.querySelectorAll('[data-auth-only]').forEach(el => {
@@ -43,9 +37,12 @@ let currentUser = null;
 localStorage.removeItem('userId');
 localStorage.removeItem('userPhone');
 async function refreshSession() {
-  const response = await fetch(getApiUrl() + '/me', { cache: 'no-store' });
-  if (!response.ok && response.status !== 401) throw new Error('Не удалось проверить вход');
-  currentUser = response.ok ? await response.json() : null;
+  try {
+    currentUser = await api.getUserProfile();
+  } catch (error) {
+    if (error.status !== 401) throw error;
+    currentUser = null;
+  }
   updateAuthLinks();
   return currentUser;
 }

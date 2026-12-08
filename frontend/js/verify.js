@@ -1,5 +1,3 @@
-const API_URL = getApiUrl();
-
 let currentPhone = null;
 
 async function loadVerifyPage() {
@@ -24,21 +22,7 @@ async function verifyCode() {
   
   
   try {
-    const res = await fetch(`${API_URL}/verify`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 
-        phone: currentPhone,
-        code: code 
-      })
-    });
-    
-    const data = await res.json().catch(() => ({}));
-    
-    if (!res.ok) {
-      showNotice(data.error || 'Ошибка подтверждения', 'error');
-      return;
-    }
+    await api.verifyCode(currentPhone, code);
     
     await refreshSession();
     
@@ -49,7 +33,7 @@ async function verifyCode() {
     window.location.href = 'menu.html';
     
   } catch (e) {
-    showNotice('Ошибка сервера', 'error');
+    showNotice(e.message || 'Ошибка сервера', 'error');
   }
 }
 
@@ -57,14 +41,7 @@ async function resendCode() {
   if (!currentPhone) return;
   
   try {
-    const res = await fetch(`${API_URL}/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: currentPhone })
-    });
-    
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Ошибка отправки кода');
+    await api.requestCode(currentPhone);
     
     showNotice('Новый код выведен в консоль сервера', 'success');
   } catch (e) {

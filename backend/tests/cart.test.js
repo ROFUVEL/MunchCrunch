@@ -12,7 +12,6 @@ const storageSource = fs.readFileSync(
 function createPage() {
   const storage = new Map();
   const page = vm.createContext({
-    getApiUrl: () => '/api',
     authReady: Promise.resolve(),
     currentUser: { id: 1 },
     updateAuthLinks: jest.fn(),
@@ -28,6 +27,7 @@ function createPage() {
     console,
     setTimeout: jest.fn()
   });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../../frontend/js/api.js'), 'utf8'), page);
   vm.runInContext(storageSource, page);
   vm.runInContext(source.replace(/initCartPage\(\);\s*$/, ''), page);
   // Для этих проверок достаточно логики корзины без отрисовки HTML.
@@ -80,7 +80,7 @@ test('С выбранной точкой заказ оформляется бе�
 
   expect(page.fetch).toHaveBeenCalledWith('/api/orders', expect.objectContaining({
     method: 'POST',
-    body: JSON.stringify({ branchId: 2, items: [{ dishId: 1, quantity: 2, price: 290 }] })
+    body: JSON.stringify({ branchId: 2, items: [{ dishId: 1, quantity: 2 }] })
   }));
   expect(page.window.location.href).toBeUndefined();
   expect(page.localStorage.getItem('branchId')).toBe('2');
@@ -117,7 +117,7 @@ test('Смена ресторана обновляет цену и сохран�
   page.fetch.mockResolvedValue({ ok: true, json: async () => [{ id: 1, name: 'Бургер', price: '310.00' }] });
 
   expect(await page.refreshCart()).toBe(true);
-  expect(page.fetch).toHaveBeenCalledWith('/api/menu?branchId=2');
+  expect(page.fetch).toHaveBeenCalledWith('/api/menu?branchId=2', expect.objectContaining({ credentials: 'same-origin' }));
   expect(page.getCart()).toEqual([
     { dishId: 1, name: 'Бургер', price: '310.00', quantity: 2 },
     { dishId: 2, name: 'Десерт', price: 200, quantity: 1 }

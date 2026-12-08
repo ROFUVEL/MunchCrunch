@@ -1,5 +1,3 @@
-const API_URL = getApiUrl();
-
 function getSelectedBranch() {
   return localStorage.getItem('branchId');
 }
@@ -10,20 +8,12 @@ async function loadMenu() {
   const branchId = getSelectedBranch();
   
   try {
-    const res = await fetch(branchId
-      ? `${API_URL}/menu?branchId=${branchId}`
-      : `${API_URL}/catalog`);
-    
-    if (!res.ok) {
-      throw new Error('Ошибка загрузки меню');
-    }
-    
-    allDishes = await res.json();
+    allDishes = branchId ? await api.getMenu(branchId) : await api.getCatalog();
     renderCategoryButtons(allDishes);
     renderDishes(allDishes);
   } catch (e) {
     console.error('Ошибка:', e);
-    showNotice('Не удалось загрузить меню', 'error');
+    showNotice(e.message || 'Не удалось загрузить меню', 'error');
   }
 }
 

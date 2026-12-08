@@ -1,5 +1,3 @@
-const API_URL = getApiUrl();
-
 function validatePhone(phone) {
   if (!phone) {
     showNotice('Введите номер телефона', 'error');
@@ -29,20 +27,7 @@ async function login() {
   loginBtn.disabled = true;
   
   try {
-    const res = await fetch(`${API_URL}/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone })
-    });
-    
-    const data = await res.json().catch(() => ({}));
-    
-    if (!res.ok) {
-      showNotice(data.error || 'Ошибка входа', 'error');
-      loginBtn.innerText = originalText;
-      loginBtn.disabled = false;
-      return;
-    }
+    const data = await api.requestCode(phone);
     
     sessionStorage.setItem('verifyPhone', phone);
     
@@ -52,7 +37,7 @@ async function login() {
     
   } catch (e) {
     console.error('Login error:', e);
-    showNotice('Ошибка сервера. Попробуйте позже.', 'error');
+    showNotice(e.message || 'Ошибка сервера. Попробуйте позже.', 'error');
     loginBtn.innerText = originalText;
     loginBtn.disabled = false;
   }

@@ -1,5 +1,3 @@
-const API_URL = getApiUrl();
-
 async function loadBranches() {
   const div = document.getElementById('branches');
   if (!div) return;
@@ -8,14 +6,7 @@ async function loadBranches() {
   div.innerHTML = '<p class="muted">Загрузка...</p>';
 
   try {
-    const res = await fetch(`${API_URL}/branches`);
-    if (!res.ok) {
-      div.innerHTML = '';
-      showNotice('Не удалось загрузить точки', 'error');
-      return;
-    }
-
-    const branches = await res.json();
+    const branches = await api.getBranches();
     if (!Array.isArray(branches) || branches.length === 0) {
       div.innerHTML = '<p class="muted">Точек пока нет</p>';
       return;
@@ -63,7 +54,7 @@ async function loadBranches() {
     
   } catch (e) {
     div.innerHTML = '';
-    showNotice('Ошибка сети при загрузке точек', 'error');
+    showNotice(e.message || 'Не удалось загрузить точки', 'error');
   }
 }
 
