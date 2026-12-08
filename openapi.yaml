@@ -62,7 +62,9 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '429':
-          description: Повторный запрос доступен через 60 секунд
+          $ref: '#/components/responses/TooManyRequests'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/ServerError'
   /verify:
@@ -112,6 +114,8 @@ paths:
                 error: Неверный или просроченный код
         '404':
           $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/ServerError'
   '/users/{userId}':
@@ -145,7 +149,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: Требуется действующая сессия
+          $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -169,7 +173,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: Требуется действующая сессия
+          $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -232,7 +236,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
+                  $ref: '#/components/schemas/CatalogDish'
         '500':
           $ref: '#/components/responses/ServerError'
   /menu:
@@ -303,7 +307,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: Требуется действующая сессия
+          $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -336,7 +340,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: Требуется действующая сессия
+          $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -365,7 +369,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: Требуется действующая сессия
+          $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -399,7 +403,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: Требуется действующая сессия
+          $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -439,7 +443,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: Требуется действующая сессия
+          $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -491,7 +495,7 @@ paths:
         '200':
           description: 'Выход выполнен, в том числе при отсутствии сессии'
         '403':
-          description: Запрос с другого сайта запрещён
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/ServerError'
   /me:
@@ -523,7 +527,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: Требуется действующая сессия
+          $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -547,7 +551,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: Требуется действующая сессия
+          $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -578,7 +582,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: Требуется действующая сессия
+          $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -606,7 +610,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: Требуется действующая сессия
+          $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -639,7 +643,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: Требуется действующая сессия
+          $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -678,7 +682,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: Требуется действующая сессия
+          $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -714,6 +718,22 @@ components:
         $ref: '#/components/schemas/PositiveInteger'
       example: 1
   responses:
+    Unauthorized:
+      description: Требуется действующая сессия
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Войдите в аккаунт
+    TooManyRequests:
+      description: Повторный запрос кода доступен через 60 секунд
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Повторный код можно запросить через 60 секунд
     BadRequest:
       description: |
         Некорректный JSON, отсутствующие или неверные параметры, пустая корзина,
@@ -887,7 +907,7 @@ components:
           type: string
           maxLength: 100
           example: Бургеры
-    MenuDish:
+    CatalogDish:
       type: object
       required:
         - id
@@ -897,7 +917,6 @@ components:
         - image_url
         - category_id
         - category_name
-        - is_available
       properties:
         id:
           $ref: '#/components/schemas/PositiveInteger'
@@ -920,11 +939,18 @@ components:
         category_name:
           type: string
           example: Бургеры
-        is_available:
-          type: boolean
-          enum:
-            - true
-          description: Этот маршрут возвращает только доступные блюда
+    MenuDish:
+      allOf:
+        - $ref: '#/components/schemas/CatalogDish'
+        - type: object
+          required:
+            - is_available
+          properties:
+            is_available:
+              type: boolean
+              enum:
+                - true
+              description: Этот маршрут возвращает только доступные блюда
     CreateOrderRequest:
       type: object
       required:
